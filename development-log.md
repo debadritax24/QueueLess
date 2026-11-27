@@ -46,3 +46,28 @@ This log tracks engineering progress, architectural trade-offs, challenges, and 
 - **Milestone 4:** Implement `backend/` Express + TypeScript REST API, middleware, slot engine, and Vitest + Supertest integration suite.
 - **Milestone 5:** Implement `frontend/` Next.js + Tailwind + shadcn/ui application (Public Marketplace, Customer Dashboard, Provider Dashboard, Admin Dashboard).
 - **Milestone 6:** Run full test suite (including concurrency & edge-case tests), document test evidence in `testing.md`, and deploy to Vercel & Render.
+
+---
+
+## Entry 2 — 2026-11-27: Full-Stack Implementation (`/supabase`, `/backend`, `/frontend`)
+
+### Activities Completed
+- **Database & Security (`/supabase`):**
+  - Authored `001_initial_schema.sql` (extensions `pgcrypto` + `btree_gist`, 6 custom enums, 8 normalized tables, `excl_appointments_no_provider_overlap` partial exclusion constraint, indexes, `handle_new_user` signup role guard, and privilege escalation triggers).
+  - Authored `002_rls_policies.sql` (RLS enabled across all 8 tables, `is_admin()` and `my_provider_id()` helpers, immutable `appointment_status_history` enforcement).
+  - Authored `003_atomic_rpcs.sql` (`assert_slot_within_provider_availability`, `create_appointment_atomic`, `reschedule_appointment_atomic`, `transition_appointment_status_atomic`).
+- **Backend REST API (`/backend`):**
+  - Built modular Express + TypeScript `/api/v1` API with Zod validation (`validateBody`, `validateQuery`, `validateParams`), Helmet, CORS allowlist, rate limiting, request ID logging, and uniform error mapping (`mapDatabaseError`).
+  - Implemented `DataStore` abstraction with both `SupabaseDataStore` (production/dev) and `InMemoryDataStore` (deterministic isolated test store).
+  - Implemented Luxon timezone-aware slot computation (`src/utils/slots.ts`) and state transition validator (`src/utils/stateMachine.ts`).
+  - Added `src/scripts/seed.ts` for one-command Supabase demo user & catalog seeding.
+  - Verified with `tsc --noEmit`, `tsc` build, and `11/11` passing Vitest + Supertest tests (including 10-way concurrent booking race test).
+- **Frontend Web App (`/frontend`):**
+  - Built Next.js 15 App Router + TypeScript + Tailwind CSS + Radix-backed UI primitives (`src/components/ui/*`).
+  - Implemented Supabase SSR session middleware (`src/middleware.ts`), `AuthProvider`, `RoleGuard`, `Navbar`, and interactive `AppointmentCalendar`.
+  - Built Public Marketplace (`/`, `/explore`, `/providers/[slug]`), Auth pages (`/login`, `/register`), Customer Portal (`/dashboard/appointments`, `/dashboard/profile`), Provider Studio (`/provider`, `/provider/services`, `/provider/availability`, `/provider/appointments`, `/provider/settings`), and Admin Console (`/admin`, `/admin/providers`, `/admin/users`, `/admin/appointments`, `/admin/reports`).
+  - Verified with `tsc --noEmit` and `next build` (`20/20` pages + middleware compiled cleanly).
+
+### Challenges Solved
+1. **Zod `validateQuery` Type Inference with `.default()` / `.transform()`:** Updated middleware generic signature to `ZodType<T, ZodTypeDef, unknown>` so transformed query schemas compile cleanly under strict TypeScript.
+2. **Unconfigured Supabase Build Safety:** Made browser client and Next.js middleware degrade gracefully when `.env.local` still contains template values so builds and static exploration work prior to credential wiring.

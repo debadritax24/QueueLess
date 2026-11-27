@@ -1,0 +1,23 @@
+-- ============================================================================
+-- QueueLess Sample Seed Script
+-- ============================================================================
+-- Note: service_providers.user_id references public.profiles(id) -> auth.users(id).
+-- Before running this seed script:
+--   1. Register or create demo users in Supabase Auth (or run backend/scripts/seed.ts
+--      with your SUPABASE_SERVICE_ROLE_KEY to create auth users + seed data automatically!).
+--   2. Replace the placeholder UUIDs below if running manually in SQL Editor.
+-- ============================================================================
+
+-- Example manual promotion of an admin user:
+-- UPDATE public.profiles SET role = 'admin' WHERE email = 'admin@queueless.app';
+
+-- Example availability template helper for any approved provider:
+-- INSERT INTO public.provider_availability (provider_id, day_of_week, start_time, end_time, is_available)
+-- VALUES
+--   ('<PROVIDER_UUID>', 1, '09:00', '13:00', true),
+--   ('<PROVIDER_UUID>', 1, '14:00', '18:00', true),
+--   ('<PROVIDER_UUID>', 2, '09:00', '17:00', true),
+--   ('<PROVIDER_UUID>', 3, '09:00', '17:00', true),
+--   ('<PROVIDER_UUID>', 4, '09:00', '17:00', true),
+--   ('<PROVIDER_UUID>', 5, '09:00', '16:00', true)
+-- ON CONFLICT DO NOTHING;

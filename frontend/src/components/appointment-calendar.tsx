@@ -1,0 +1,119 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+interface AppointmentCalendarProps {
+  selectedDate: string;
+  onSelectDate: (dateIso: string) => void;
+  highlightedDates?: Record<string, number>;
+  disablePast?: boolean;
+}
+
+function toIsoDate(year: number, monthIndex: number, day: number): string {
+  const m = String(monthIndex + 1).padStart(2, '0');
+  const d = String(day).padStart(2, '0');
+  return `${year}-${m}-${d}`;
+}
+
+export function AppointmentCalendar({
+  selectedDate,
+  onSelectDate,
+  highlightedDates = {},
+  disablePast = false,
+}: AppointmentCalendarProps) {
+  const initial = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
+  const [cursor, setCursor] = useState({
+    year: initial.getFullYear(),
+    month: initial.getMonth(),
+  });
+
+  const todayIso = useMemo(() => {
+    const now = new Date();
+    return toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+  }, []);
+
+  const cells = useMemo(() => {
+    const firstDay = new Date(cursor.year, cursor.month, 1);
+    const startWeekday = firstDay.getDay();
+    const daysInMonth = new Date(cursor.year, cursor.month + 1, 0).getDate();
+
+    const list: Array<{ iso: string; day: number } | null> = [];
+    for (let i = 0; i < startWeekday; i++) list.push(null);
+    for (let d = 1; d <= daysInMonth; d++) {
+      list.push({ iso: toIsoDate(cursor.year, cursor.month, d), day: d });
+    }
+    return list;
+  }, [cursor]);
+
+  const monthLabel = new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(cursor.year, cursor.month, 1));
+
+  const shiftMonth = (delta: number) => {
+    const next = new Date(cursor.year, cursor.month + delta, 1);
+    setCursor({ year: next.getFullYear(), month: next.getMonth() });
+  };
+
+  return (
+    <div className="rounded-xl border bg-card p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <Button type="button" variant="ghost" size="icon" onClick={() => shiftMonth(-1)}>
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+        <span className="text-sm font-semibold">{monthLabel}</span>
+        <Button type="button" variant="ghost" size="icon" onClick={() => shiftMonth(1)}>
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground mb-1">
+        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+          <div key={d} className="py-1">
+            {d}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-1">
+        {cells.map((cell, idx) => {
+          if (!cell) return <div key={`empty-${idx}`} />;
+          const isPast = disablePast && cell.iso < todayIso;
+          const isSelected = cell.iso === selectedDate;
+          const count = highlightedDates[cell.iso] ?? 0;
+
+          return (
+            <button
+              key={cell.iso}
+              type="button"
+              disabled={isPast}
+              onClick={() => onSelectDate(cell.iso)}
+              className={cn(
+                'relative flex h-9 flex-col items-center justify-center rounded-md text-xs font-medium transition-colors',
+                isSelected
+                  ? 'bg-primary text-primary-foreground'
+                  : isPast
+                  ? 'text-muted-foreground/40 cursor-not-allowed'
+                  : 'hover:bg-accent text-foreground',
+                cell.iso === todayIso && !isSelected && 'border border-primary/50'
+              )}
+            >
+              <span>{cell.day}</span>
+              {count > 0 && (
+                <span
+                  className={cn(
+                    'mt-0.5 h-1 w-1 rounded-full',
+                    isSelected ? 'bg-primary-foreground' : 'bg-primary'
+                  )}
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

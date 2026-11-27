@@ -1,0 +1,202 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { AppointmentCalendar } from '@/components/appointment-calendar';
+import { useAuth } from '@/components/auth-provider';
+import { ProviderNav } from '@/components/provider-nav';
+import { RoleGuard } from '@/components/role-guard';
+import { EmptyState, ErrorBanner, LoadingCards } from '@/components/state-panels';
+import { AppointmentStatusBadge } from '@/components/status-badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { apiRequest } from '@/lib/api';
+import { formatCurrency, formatDateTime } from '@/lib/utils';
+import type { Appointment, AppointmentStatus } from '@/types/api';
+
+export default function ProviderAppointmentsPage() {
+  const { provider } = useAuth();
+  const [view, setView] = useState<'incoming' | 'upcoming' | 'history' | 'all'>('all');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadAppointments = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiRequest<Appointment[]>(
+        `/provider/appointments?view=${view}&limit=50`,
+        { auth: true }
+      );
+      setAppointments(res.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to fetch appointments');
+    } finally {
+      setLoading(false);
+    }
+  }, [view]);
+
+  useEffect(() => {
+    loadAppointments();
+  }, [loadAppointments]);
+
+  const highlightedDates = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const a of appointments) {
+      map[a.appointment_date] = (map[a.appointment_date] ?? 0) + 1;
+    }
+    return map;
+  }, [appointments]);
+
+  const visible = useMemo(() => {
+    if (!selectedDate) return appointments;
+    return appointments.filter((a) => a.appointment_date === selectedDate);
+  }, [appointments, selectedDate]);
+
+  const updateStatus = async (id: string, status: AppointmentStatus) => {
+    try {
+      await apiRequest(`/provider/appointments/${id}/status`, {
+        method: 'PATCH',
+        auth: true,
+        body: JSON.stringify({ status }),
+      });
+      toast.success(`Appointment marked as ${status}.`);
+      await loadAppointments();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Status update failed');
+    }
+  };
+
+  return (
+    <RoleGuard allowedRoles={['provider']}>
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold">Appointments &amp; Calendar</h1>
+          <p className="text-sm text-muted-foreground">
+            Accept/reject requests and update live service delivery statuses.
+          </p>
+        </div>
+
+        <ProviderNav />
+
+        <div className="grid gap-6 lg:grid-cols-4">
+          <div className="space-y-3">
+            <AppointmentCalendar
+              selectedDate={selectedDate}
+              onSelectDate={(d) => setSelectedDate((p) => (p === d ? '' : d))}
+              highlightedDates={highlightedDates}
+            />
+            {selectedDate && (
+              <Button variant="outline" size="sm" className="w-full" onClick={() => setSelectedDate('')}>
+                Show All Dates
+              </Button>
+            )}
+          </div>
+
+          <div className="lg:col-span-3 space-y-4">
+            <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}>
+              <TabsList>
+                <TabsTrigger value="all">All</TabsTrigger>
+                <TabsTrigger value="incoming">Incoming</TabsTrigger>
+                <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+                <TabsTrigger value="history">History</TabsTrigger>
+              </TabsList>
+            </Tabs>
+
+            {error && <ErrorBanner message={error} onRetry={loadAppointments} />}
+
+            {loading ? (
+              <LoadingCards count={3} />
+            ) : visible.length === 0 ? (
+              <EmptyState
+                title="No appointments found"
+                description="Bookings matching this filter will appear here."
+              />
+            ) : (
+              <div className="space-y-3">
+                {visible.map((appt) => (
+                  <Card key={appt.id}>
+                    <CardHeader className="pb-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <CardTitle className="text-base">
+                            {appt.service?.name} • {appt.customer?.full_name}
+                          </CardTitle>
+                          <p className="text-xs text-muted-foreground">
+                            {formatDateTime(appt.start_at, provider?.timezone)} •{' '}
+                            {appt.duration_minutes_snapshot} mins •{' '}
+                            {formatCurrency(appt.price_cents_snapshot)}
+                          </p>
+                        </div>
+                        <AppointmentStatusBadge status={appt.status} />
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {appt.customer_notes && (
+                        <p className="text-xs text-muted-foreground">
+                          <strong>Customer notes:</strong> {appt.customer_notes}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        {appt.status === 'pending' && (
+                          <>
+                            <Button size="sm" onClick={() => updateStatus(appt.id, 'confirmed')}>
+                              Accept
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => updateStatus(appt.id, 'rejected')}
+                            >
+                              Reject
+                            </Button>
+                          </>
+                        )}
+                        {appt.status === 'confirmed' && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => updateStatus(appt.id, 'in_progress')}
+                            >
+                              Start Session
+                            </Button>
+                            <Button size="sm" onClick={() => updateStatus(appt.id, 'completed')}>
+                              Mark Completed
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => updateStatus(appt.id, 'no_show')}
+                            >
+                              No-Show
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => updateStatus(appt.id, 'cancelled')}
+                            >
+                              Cancel
+                            </Button>
+                          </>
+                        )}
+                        {appt.status === 'in_progress' && (
+                          <Button size="sm" onClick={() => updateStatus(appt.id, 'completed')}>
+                            Complete Appointment
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </RoleGuard>
+  );
+}

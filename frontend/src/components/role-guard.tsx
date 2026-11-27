@@ -1,0 +1,83 @@
+'use client';
+
+import React, { useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ShieldAlert } from 'lucide-react';
+import { useAuth } from '@/components/auth-provider';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { UserRole } from '@/types/api';
+
+export function RoleGuard({
+  allowedRoles,
+  children,
+}: {
+  allowedRoles: UserRole[];
+  children: React.ReactNode;
+}) {
+  const { loading, configured, profile } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && configured && !profile) {
+      router.replace('/login');
+    }
+  }, [loading, configured, profile, router]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-10 space-y-4">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
+  }
+
+  if (!configured) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16">
+        <Card>
+          <CardContent className="p-8 text-center space-y-3">
+            <ShieldAlert className="mx-auto h-8 w-8 text-amber-600" />
+            <h2 className="text-lg font-semibold">Supabase Configuration Needed</h2>
+            <p className="text-sm text-muted-foreground">
+              Add your Supabase project keys to <code>frontend/.env.local</code> and{' '}
+              <code>backend/.env</code> to access authenticated dashboards.
+            </p>
+            <Button asChild variant="outline">
+              <Link href="/">Return Home</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return null;
+  }
+
+  if (!allowedRoles.includes(profile.role)) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16">
+        <Card>
+          <CardContent className="p-8 text-center space-y-3">
+            <ShieldAlert className="mx-auto h-8 w-8 text-rose-600" />
+            <h2 className="text-lg font-semibold">Access Restricted</h2>
+            <p className="text-sm text-muted-foreground">
+              Your account role (<strong className="capitalize">{profile.role}</strong>) does not have
+              permission to view this section.
+            </p>
+            <Button asChild>
+              <Link href="/">Go Home</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}

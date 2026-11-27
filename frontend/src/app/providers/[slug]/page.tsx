@@ -1,0 +1,474 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { Calendar, Clock, Flag, Globe, MapPin, Phone } from 'lucide-react';
+import { toast } from 'sonner';
+import { AppointmentCalendar } from '@/components/appointment-calendar';
+import { useAuth } from '@/components/auth-provider';
+import { EmptyState, ErrorBanner } from '@/components/state-panels';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import { ApiClientError, apiRequest } from '@/lib/api';
+import { DAY_NAMES, formatCurrency } from '@/lib/utils';
+import type {
+  AvailabilityWindow,
+  AvailableSlot,
+  ServiceItem,
+  ServiceProvider,
+} from '@/types/api';
+
+function todayDateIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
+}
+
+export default function ProviderBookingPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { profile } = useAuth();
+
+  const [provider, setProvider] = useState<ServiceProvider | null>(null);
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [availability, setAvailability] = useState<AvailabilityWindow[]>([]);
+  const [loadingPage, setLoadingPage] = useState(true);
+  const [pageError, setPageError] = useState<string | null>(null);
+
+  const [selectedServiceId, setSelectedServiceId] = useState<string>('');
+  const [selectedDate, setSelectedDate] = useState<string>(todayDateIso());
+  const [slots, setSlots] = useState<AvailableSlot[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<AvailableSlot | null>(null);
+  const [customerNotes, setCustomerNotes] = useState('');
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('other');
+  const [reportDesc, setReportDesc] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setLoadingPage(true);
+    apiRequest<{
+      provider: ServiceProvider;
+      services: ServiceItem[];
+      availability: AvailabilityWindow[];
+    }>(`/providers/${slug}`)
+      .then((res) => {
+        if (!active) return;
+        setProvider(res.data.provider);
+        setServices(res.data.services);
+        setAvailability(res.data.availability);
+        const querySvc = searchParams.get('service');
+        const initialSvc =
+          res.data.services.find((s) => s.id === querySvc)?.id ?? res.data.services[0]?.id ?? '';
+        setSelectedServiceId(initialSvc);
+      })
+      .catch((err) => {
+        if (active) setPageError(err instanceof Error ? err.message : 'Provider not found');
+      })
+      .finally(() => {
+        if (active) setLoadingPage(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, searchParams]);
+
+  const loadSlots = useCallback(async () => {
+    if (!provider || !selectedServiceId || !selectedDate) return;
+    setLoadingSlots(true);
+    setSlotsError(null);
+    setSelectedSlot(null);
+    try {
+      const res = await apiRequest<{ slots: AvailableSlot[] }>(
+        `/providers/${provider.id}/slots?serviceId=${selectedServiceId}&date=${selectedDate}`
+      );
+      setSlots(res.data.slots);
+    } catch (err) {
+      setSlotsError(err instanceof Error ? err.message : 'Could not fetch available slots');
+      setSlots([]);
+    } finally {
+      setLoadingSlots(false);
+    }
+  }, [provider, selectedServiceId, selectedDate]);
+
+  useEffect(() => {
+    loadSlots();
+  }, [loadSlots]);
+
+  const selectedService = useMemo(
+    () => services.find((s) => s.id === selectedServiceId) ?? null,
+    [services, selectedServiceId]
+  );
+
+  const handleBook = async () => {
+    if (!provider || !selectedService || !selectedSlot) return;
+    if (!profile) {
+      router.push(`/login?redirect=/providers/${provider.slug}`);
+      return;
+    }
+    if (profile.role !== 'customer') {
+      toast.error('Only customer accounts can book appointments.');
+      return;
+    }
+
+    setBookingSubmitting(true);
+    try {
+      const res = await apiRequest<{ id: string; status: string }>('/appointments', {
+        method: 'POST',
+        auth: true,
+        body: JSON.stringify({
+          provider_id: provider.id,
+          service_id: selectedService.id,
+          start_at: selectedSlot.start_at,
+          customer_notes: customerNotes.trim() || null,
+        }),
+      });
+      toast.success(
+        res.data.status === 'confirmed'
+          ? 'Appointment confirmed!'
+          : 'Appointment request submitted (awaiting provider confirmation).'
+      );
+      router.push('/dashboard/appointments');
+    } catch (err) {
+      if (err instanceof ApiClientError && err.code === 'SLOT_CONFLICT') {
+        toast.error('That slot was just booked by someone else. Refreshing open times...');
+        await loadSlots();
+      } else {
+        toast.error(err instanceof Error ? err.message : 'Booking failed');
+      }
+    } finally {
+      setBookingSubmitting(false);
+    }
+  };
+
+  const submitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!provider) return;
+    try {
+      await apiRequest('/reports', {
+        method: 'POST',
+        auth: true,
+        body: JSON.stringify({
+          target_type: 'provider',
+          target_provider_id: provider.id,
+          reason_category: reportReason,
+          description: reportDesc,
+        }),
+      });
+      toast.success('Report submitted to administrators.');
+      setReportOpen(false);
+      setReportDesc('');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to submit report');
+    }
+  };
+
+  if (loadingPage) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-10 space-y-6">
+        <Skeleton className="h-32 w-full" />
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Skeleton className="h-96 lg:col-span-2" />
+          <Skeleton className="h-96" />
+        </div>
+      </div>
+    );
+  }
+
+  if (pageError || !provider) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-12">
+        <ErrorBanner message={pageError ?? 'Provider unavailable'} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-8">
+      <Card>
+        <CardContent className="p-6 flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary" className="capitalize">
+                {provider.category}
+              </Badge>
+              <Badge variant="info">
+                {provider.auto_confirm_bookings ? 'Instant Confirmation' : 'Provider Approval'}
+              </Badge>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold">{provider.business_name}</h1>
+            <p className="text-sm text-muted-foreground max-w-2xl">
+              {provider.description || 'Quality services scheduled cleanly on QueueLess.'}
+            </p>
+            <div className="flex flex-wrap gap-4 pt-2 text-xs text-muted-foreground">
+              {provider.address && (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5" /> {provider.address}
+                  {provider.city ? `, ${provider.city}` : ''}
+                </span>
+              )}
+              {provider.phone && (
+                <span className="inline-flex items-center gap-1">
+                  <Phone className="h-3.5 w-3.5" /> {provider.phone}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1">
+                <Globe className="h-3.5 w-3.5" /> Times shown in {provider.timezone}
+              </span>
+            </div>
+          </div>
+
+          {profile && (
+            <Button variant="outline" size="sm" onClick={() => setReportOpen(true)}>
+              <Flag className="h-3.5 w-3.5" /> Report Provider
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="space-y-3">
+            <h2 className="text-xl font-semibold">1. Select a Service</h2>
+            {services.length === 0 ? (
+              <EmptyState
+                title="No active services"
+                description="This provider has not published bookable services yet."
+              />
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {services.map((svc) => {
+                  const active = svc.id === selectedServiceId;
+                  return (
+                    <button
+                      key={svc.id}
+                      type="button"
+                      onClick={() => setSelectedServiceId(svc.id)}
+                      className={`rounded-xl border p-4 text-left transition-all ${
+                        active
+                          ? 'border-primary bg-blue-50/70 ring-1 ring-primary'
+                          : 'bg-card hover:border-primary/40'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-semibold text-sm">{svc.name}</span>
+                        <span className="font-semibold text-sm text-primary">
+                          {formatCurrency(svc.price_cents, svc.currency)}
+                        </span>
+                      </div>
+                      {svc.description && (
+                        <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
+                          {svc.description}
+                        </p>
+                      )}
+                      <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>{svc.duration_minutes} mins</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            <h2 className="text-xl font-semibold">2. Choose Date &amp; Available Slot</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              <AppointmentCalendar
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                disablePast
+              />
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-primary" />
+                    Open Times ({selectedDate})
+                  </CardTitle>
+                  <CardDescription>Provider timezone: {provider.timezone}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {loadingSlots ? (
+                    <div className="grid grid-cols-3 gap-2">
+                      {Array.from({ length: 6 }).map((_, i) => (
+                        <Skeleton key={i} className="h-9 w-full" />
+                      ))}
+                    </div>
+                  ) : slotsError ? (
+                    <ErrorBanner message={slotsError} onRetry={loadSlots} />
+                  ) : slots.length === 0 ? (
+                    <p className="text-sm text-muted-foreground py-6 text-center">
+                      No open slots on this date. Try selecting another day on the calendar.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
+                      {slots.map((slot) => {
+                        const isPicked = selectedSlot?.start_at === slot.start_at;
+                        return (
+                          <Button
+                            key={slot.start_at}
+                            type="button"
+                            size="sm"
+                            variant={isPicked ? 'default' : 'outline'}
+                            onClick={() => setSelectedSlot(slot)}
+                          >
+                            {slot.local_start}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>3. Booking Summary</CardTitle>
+              <CardDescription>Review details before confirming your slot.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {selectedService ? (
+                <div className="rounded-lg bg-muted/60 p-3 text-sm space-y-1">
+                  <div className="font-semibold">{selectedService.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {selectedService.duration_minutes} mins •{' '}
+                    {formatCurrency(selectedService.price_cents, selectedService.currency)}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">Select a service to begin.</p>
+              )}
+
+              {selectedSlot ? (
+                <div className="rounded-lg border border-primary/30 bg-blue-50/40 p-3 text-sm">
+                  <div className="font-medium">
+                    {selectedDate} • {selectedSlot.local_start} – {selectedSlot.local_end}
+                  </div>
+                  <div className="text-xs text-muted-foreground">{provider.timezone}</div>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">Pick an open time slot to continue.</p>
+              )}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="notes">Notes for Provider (Optional)</Label>
+                <Textarea
+                  id="notes"
+                  value={customerNotes}
+                  onChange={(e) => setCustomerNotes(e.target.value)}
+                  placeholder="Any helpful context or preparation notes..."
+                />
+              </div>
+
+              {profile ? (
+                <Button
+                  className="w-full"
+                  disabled={!selectedService || !selectedSlot || bookingSubmitting}
+                  onClick={handleBook}
+                >
+                  {bookingSubmitting ? 'Reserving Slot...' : 'Confirm Booking'}
+                </Button>
+              ) : (
+                <Button className="w-full" asChild>
+                  <Link href={`/login?redirect=/providers/${provider.slug}`}>
+                    Sign in to Book Appointment
+                  </Link>
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Weekly Working Hours</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5 text-xs">
+              {availability.length === 0 ? (
+                <p className="text-muted-foreground">Schedule not configured yet.</p>
+              ) : (
+                availability.map((w, idx) => (
+                  <div key={w.id ?? idx} className="flex justify-between">
+                    <span className="font-medium">{DAY_NAMES[w.day_of_week]}</span>
+                    <span className="text-muted-foreground">
+                      {w.start_time.slice(0, 5)} – {w.end_time.slice(0, 5)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <Dialog open={reportOpen} onOpenChange={setReportOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Report Activity</DialogTitle>
+            <DialogDescription>
+              Submit a report about {provider.business_name} for administrator review.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitReport} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="report-reason">Reason Category</Label>
+              <select
+                id="report-reason"
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="scheduling_abuse">Scheduling Abuse</option>
+                <option value="no_show_abuse">Repeated No-Show / Cancellation</option>
+                <option value="inappropriate_behavior">Inappropriate Behavior</option>
+                <option value="fraud">Misleading / Fraud</option>
+                <option value="spam">Spam</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="report-desc">Details (min 10 characters)</Label>
+              <Textarea
+                id="report-desc"
+                required
+                minLength={10}
+                value={reportDesc}
+                onChange={(e) => setReportDesc(e.target.value)}
+                placeholder="Describe what happened..."
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setReportOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">Submit Report</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
