@@ -101,7 +101,16 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
    - Row Level Security (RLS) policies
 3. Optionally run `supabase/seed.sql` to populate sample categories, providers, and test records.
 
-### 2. Backend (`backend/`)
+### 2. Run Locally (Monorepo Root or Individually)
+
+From the repository root, start both backend (`:4000`) and frontend (`:3000`) together:
+```bash
+npm run dev
+```
+
+Or run each service separately:
+
+**Backend (`backend/`):**
 ```bash
 cd backend
 cp .env.example .env   # Fill in Supabase credentials
@@ -109,7 +118,7 @@ npm install
 npm run dev            # Starts Express server on http://localhost:4000
 ```
 
-### 3. Frontend (`frontend/`)
+**Frontend (`frontend/`):**
 ```bash
 cd frontend
 cp .env.example .env.local   # Fill in public Supabase URL, anon key & API URL
@@ -117,7 +126,7 @@ npm install
 npm run dev                  # Starts Next.js app on http://localhost:3000
 ```
 
-### 4. Running Tests
+### 3. Running Tests
 ```bash
 # Backend unit & API integration tests
 cd backend && npm test

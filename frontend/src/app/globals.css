@@ -4,24 +4,28 @@
 
 @layer base {
   :root {
-    --background: 210 33% 99%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 214 32% 94%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 214 32% 95%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 214 32% 94%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214 32% 89%;
-    --input: 214 32% 89%;
-    --ring: 221 83% 53%;
+    --background: 90 14% 97%;         /* #F7F8F6 */
+    --foreground: 144 17% 12%;        /* #19231D */
+    --card: 0 0% 100%;                /* #FFFFFF */
+    --card-foreground: 144 17% 12%;   /* #19231D */
+    --primary: 151 36% 22%;           /* #234B38 */
+    --primary-foreground: 0 0% 100%;  /* #FFFFFF */
+    --secondary: 105 13% 94%;         /* #EEF1ED */
+    --secondary-foreground: 144 17% 12%;
+    --muted: 105 13% 94%;             /* #EEF1ED */
+    --muted-foreground: 138 4% 47%;   /* #737D76 */
+    --accent: 131 21% 89%;            /* #DDE8DF */
+    --accent-foreground: 150 41% 16%; /* #193B2A */
+    --destructive: 4 76% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 105 10% 91%;            /* #E7EAE6 */
+    --input: 105 10% 88%;
+    --ring: 151 36% 22%;              /* #234B38 */
     --radius: 0.625rem;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   * {
@@ -29,6 +33,53 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground antialiased selection:bg-[#DDE8DF] selection:text-[#193B2A];
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .type-display {
+    @apply font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-medium tracking-[-0.02em] leading-[1.08] text-[#19231D];
+  }
+
+  .type-page-heading {
+    @apply font-display text-3xl sm:text-4xl font-medium tracking-[-0.02em] leading-[1.15] text-[#19231D];
+  }
+
+  .type-section-heading {
+    @apply font-display text-2xl sm:text-[2rem] font-medium tracking-[-0.015em] leading-[1.2] text-[#19231D];
+  }
+
+  .type-card-title {
+    @apply font-sans text-base font-semibold tracking-[-0.01em] text-[#19231D];
+  }
+
+  .type-body {
+    @apply font-sans text-[15px] leading-relaxed text-[#19231D];
+  }
+
+  .type-small {
+    @apply font-sans text-sm leading-relaxed text-[#737D76];
+  }
+
+  .type-label {
+    @apply font-sans text-xs font-semibold uppercase tracking-[0.08em] text-[#234B38];
+  }
+
+  .type-meta {
+    @apply font-sans text-xs text-[#737D76];
   }
 }

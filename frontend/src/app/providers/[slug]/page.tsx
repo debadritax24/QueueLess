@@ -21,6 +21,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
+import { MOCK_FEATURED_PROVIDERS } from '@/data/mock-providers';
 import { ApiClientError, apiRequest } from '@/lib/api';
 import { DAY_NAMES, formatCurrency } from '@/lib/utils';
 import type {
@@ -46,6 +47,7 @@ export default function ProviderBookingPage() {
   const [provider, setProvider] = useState<ServiceProvider | null>(null);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [availability, setAvailability] = useState<AvailabilityWindow[]>([]);
+  const [isDemoPreview, setIsDemoPreview] = useState(false);
   const [loadingPage, setLoadingPage] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
 
@@ -65,6 +67,8 @@ export default function ProviderBookingPage() {
   useEffect(() => {
     let active = true;
     setLoadingPage(true);
+    setPageError(null);
+
     apiRequest<{
       provider: ServiceProvider;
       services: ServiceItem[];
@@ -75,13 +79,59 @@ export default function ProviderBookingPage() {
         setProvider(res.data.provider);
         setServices(res.data.services);
         setAvailability(res.data.availability);
+        setIsDemoPreview(false);
         const querySvc = searchParams.get('service');
         const initialSvc =
           res.data.services.find((s) => s.id === querySvc)?.id ?? res.data.services[0]?.id ?? '';
         setSelectedServiceId(initialSvc);
       })
       .catch((err) => {
-        if (active) setPageError(err instanceof Error ? err.message : 'Provider not found');
+        if (!active) return;
+        const mockMatch = MOCK_FEATURED_PROVIDERS.find((m) => m.slug === slug || m.id === slug);
+        if (mockMatch) {
+          setProvider({
+            id: mockMatch.id,
+            user_id: mockMatch.id,
+            business_name: mockMatch.business_name,
+            slug: mockMatch.slug,
+            category: mockMatch.category,
+            description: mockMatch.description,
+            address: 'Demo Showcase Studio',
+            city: mockMatch.city,
+            phone: null,
+            timezone: 'America/New_York',
+            approval_status: 'approved',
+            auto_confirm_bookings: false,
+            status_reason: null,
+          });
+          setServices(
+            mockMatch.services.map((s) => ({
+              id: s.id,
+              provider_id: mockMatch.id,
+              name: s.name,
+              description: s.description,
+              category: mockMatch.category_label,
+              duration_minutes: s.duration_minutes,
+              buffer_minutes: 0,
+              price_cents: s.price_cents,
+              currency: mockMatch.currency,
+              is_active: true,
+            }))
+          );
+          setAvailability([1, 2, 3, 4, 5].map((d) => ({
+            day_of_week: d,
+            start_time: '09:00',
+            end_time: '17:00',
+            is_available: true,
+          })));
+          setIsDemoPreview(true);
+          const querySvc = searchParams.get('service');
+          setSelectedServiceId(
+            mockMatch.services.find((s) => s.id === querySvc)?.id ?? mockMatch.services[0]?.id ?? ''
+          );
+        } else {
+          setPageError(err instanceof Error ? err.message : 'Provider not found');
+        }
       })
       .finally(() => {
         if (active) setLoadingPage(false);
@@ -93,6 +143,20 @@ export default function ProviderBookingPage() {
 
   const loadSlots = useCallback(async () => {
     if (!provider || !selectedServiceId || !selectedDate) return;
+    if (isDemoPreview) {
+      const mockMatch = MOCK_FEATURED_PROVIDERS.find((m) => m.id === provider.id);
+      const demoTimes = mockMatch?.sample_slots ?? ['09:30', '11:00', '14:30', '16:00'];
+      setSlots(
+        demoTimes.map((t) => ({
+          start_at: `${selectedDate}T${t}:00.000Z`,
+          end_at: `${selectedDate}T${t}:00.000Z`,
+          local_start: t,
+          local_end: t,
+        }))
+      );
+      return;
+    }
+
     setLoadingSlots(true);
     setSlotsError(null);
     setSelectedSlot(null);
@@ -107,7 +171,7 @@ export default function ProviderBookingPage() {
     } finally {
       setLoadingSlots(false);
     }
-  }, [provider, selectedServiceId, selectedDate]);
+  }, [provider, selectedServiceId, selectedDate, isDemoPreview]);
 
   useEffect(() => {
     loadSlots();
@@ -120,6 +184,10 @@ export default function ProviderBookingPage() {
 
   const handleBook = async () => {
     if (!provider || !selectedService || !selectedSlot) return;
+    if (isDemoPreview) {
+      toast.info('Demo preview mode: connect the Express backend & Supabase to save live bookings.');
+      return;
+    }
     if (!profile) {
       router.push(`/login?redirect=/providers/${provider.slug}`);
       return;
@@ -161,7 +229,7 @@ export default function ProviderBookingPage() {
 
   const submitReport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!provider) return;
+    if (!provider || isDemoPreview) return;
     try {
       await apiRequest('/reports', {
         method: 'POST',
@@ -203,22 +271,31 @@ export default function ProviderBookingPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-8">
+      {isDemoPreview && (
+        <div className="rounded-xl border border-[#C8DACB] bg-[#DDE8DF]/60 px-4 py-3 text-xs text-[#193B2A]">
+          <strong>Demo showcase preview:</strong> You are viewing sample provider data. Start the
+          Express backend &amp; Supabase project to enable live reservations.
+        </div>
+      )}
+
       <Card>
         <CardContent className="p-6 flex flex-col md:flex-row md:items-start justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary" className="capitalize">
+              <Badge variant="sage" className="capitalize">
                 {provider.category}
               </Badge>
-              <Badge variant="info">
+              <Badge variant="outline">
                 {provider.auto_confirm_bookings ? 'Instant Confirmation' : 'Provider Approval'}
               </Badge>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold">{provider.business_name}</h1>
-            <p className="text-sm text-muted-foreground max-w-2xl">
+            <h1 className="font-display text-2xl sm:text-3xl font-medium">
+              {provider.business_name}
+            </h1>
+            <p className="text-sm text-[#737D76] max-w-2xl">
               {provider.description || 'Quality services scheduled cleanly on QueueLess.'}
             </p>
-            <div className="flex flex-wrap gap-4 pt-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap gap-4 pt-2 text-xs text-[#737D76]">
               {provider.address && (
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5" /> {provider.address}
@@ -236,7 +313,7 @@ export default function ProviderBookingPage() {
             </div>
           </div>
 
-          {profile && (
+          {profile && !isDemoPreview && (
             <Button variant="outline" size="sm" onClick={() => setReportOpen(true)}>
               <Flag className="h-3.5 w-3.5" /> Report Provider
             </Button>
@@ -264,22 +341,22 @@ export default function ProviderBookingPage() {
                       onClick={() => setSelectedServiceId(svc.id)}
                       className={`rounded-xl border p-4 text-left transition-all ${
                         active
-                          ? 'border-primary bg-blue-50/70 ring-1 ring-primary'
-                          : 'bg-card hover:border-primary/40'
+                          ? 'border-[#234B38] bg-[#DDE8DF]/40 ring-1 ring-[#234B38]'
+                          : 'border-[#E7EAE6] bg-white hover:border-[#234B38]/40'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="font-semibold text-sm">{svc.name}</span>
-                        <span className="font-semibold text-sm text-primary">
+                        <span className="font-semibold text-sm text-[#234B38]">
                           {formatCurrency(svc.price_cents, svc.currency)}
                         </span>
                       </div>
                       {svc.description && (
-                        <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
+                        <p className="mt-1 text-xs text-[#737D76] line-clamp-2">
                           {svc.description}
                         </p>
                       )}
-                      <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                      <div className="mt-3 flex items-center gap-2 text-xs text-[#737D76]">
                         <Clock className="h-3.5 w-3.5" />
                         <span>{svc.duration_minutes} mins</span>
                       </div>
@@ -302,7 +379,7 @@ export default function ProviderBookingPage() {
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-primary" />
+                    <Calendar className="h-4 w-4 text-[#234B38]" />
                     Open Times ({selectedDate})
                   </CardTitle>
                   <CardDescription>Provider timezone: {provider.timezone}</CardDescription>
@@ -317,7 +394,7 @@ export default function ProviderBookingPage() {
                   ) : slotsError ? (
                     <ErrorBanner message={slotsError} onRetry={loadSlots} />
                   ) : slots.length === 0 ? (
-                    <p className="text-sm text-muted-foreground py-6 text-center">
+                    <p className="text-sm text-[#737D76] py-6 text-center">
                       No open slots on this date. Try selecting another day on the calendar.
                     </p>
                   ) : (
@@ -352,26 +429,26 @@ export default function ProviderBookingPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               {selectedService ? (
-                <div className="rounded-lg bg-muted/60 p-3 text-sm space-y-1">
+                <div className="rounded-lg bg-[#EEF1ED] p-3 text-sm space-y-1">
                   <div className="font-semibold">{selectedService.name}</div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-xs text-[#737D76]">
                     {selectedService.duration_minutes} mins •{' '}
                     {formatCurrency(selectedService.price_cents, selectedService.currency)}
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">Select a service to begin.</p>
+                <p className="text-sm text-[#737D76]">Select a service to begin.</p>
               )}
 
               {selectedSlot ? (
-                <div className="rounded-lg border border-primary/30 bg-blue-50/40 p-3 text-sm">
-                  <div className="font-medium">
-                    {selectedDate} • {selectedSlot.local_start} – {selectedSlot.local_end}
+                <div className="rounded-lg border border-[#C8DACB] bg-[#DDE8DF]/40 p-3 text-sm">
+                  <div className="font-medium text-[#193B2A]">
+                    {selectedDate} • {selectedSlot.local_start}
                   </div>
-                  <div className="text-xs text-muted-foreground">{provider.timezone}</div>
+                  <div className="text-xs text-[#737D76]">{provider.timezone}</div>
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">Pick an open time slot to continue.</p>
+                <p className="text-xs text-[#737D76]">Pick an open time slot to continue.</p>
               )}
 
               <div className="space-y-1.5">
@@ -384,7 +461,15 @@ export default function ProviderBookingPage() {
                 />
               </div>
 
-              {profile ? (
+              {isDemoPreview ? (
+                <Button
+                  className="w-full"
+                  disabled={!selectedService || !selectedSlot}
+                  onClick={handleBook}
+                >
+                  Preview Booking Action
+                </Button>
+              ) : profile ? (
                 <Button
                   className="w-full"
                   disabled={!selectedService || !selectedSlot || bookingSubmitting}
@@ -408,12 +493,12 @@ export default function ProviderBookingPage() {
             </CardHeader>
             <CardContent className="space-y-1.5 text-xs">
               {availability.length === 0 ? (
-                <p className="text-muted-foreground">Schedule not configured yet.</p>
+                <p className="text-[#737D76]">Schedule not configured yet.</p>
               ) : (
                 availability.map((w, idx) => (
                   <div key={w.id ?? idx} className="flex justify-between">
                     <span className="font-medium">{DAY_NAMES[w.day_of_week]}</span>
-                    <span className="text-muted-foreground">
+                    <span className="text-[#737D76]">
                       {w.start_time.slice(0, 5)} – {w.end_time.slice(0, 5)}
                     </span>
                   </div>

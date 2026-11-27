@@ -6,12 +6,13 @@
 
 ## 1. User Preferences & Locked Decisions
 
-- **Workflow Approach:** Documentation and architecture first, followed by full-stack monorepo implementation (`2026-11-27`).
+- **Workflow Approach:** Documentation and architecture first, followed by full-stack monorepo implementation and editorial frontend refinement (`2026-11-27`).
 - **Repository Layout (Monorepo):**
   - Root (`/`): 10 required assignment `.md` files + `memory.md` + `.gitignore` (plus original `problemstatement.md`).
-  - `/frontend`: Next.js 15 (App Router), TypeScript, Tailwind CSS, Radix-backed shadcn/ui components — target deployment on **Vercel**.
+  - `/frontend`: Next.js 15 (App Router), TypeScript, Tailwind CSS, shadcn/ui + Radix primitives (`Fraunces` + `Plus Jakarta Sans`, `#F7F8F6` / `#234B38` / `#DDE8DF` design system) — target deployment on **Vercel**.
   - `/backend`: Node.js + Express.js + TypeScript REST API (`/api/v1`) — target deployment on **Render**.
   - `/supabase`: SQL migrations (`001_initial_schema.sql`, `002_rls_policies.sql`, `003_atomic_rpcs.sql`), `seed.sql`, and setup `README.md`.
+- **Frontend API Config:** `frontend/src/lib/api.ts` reads `NEXT_PUBLIC_API_URL` (with `NEXT_PUBLIC_API_BASE_URL` fallback).
 - **Supabase Configuration:** Complete SQL migrations, RLS policies, atomic RPCs, and `.env.example` templates are generated; user supplies real Supabase URL & keys in `.env` / `.env.local`.
 - **Session Hygiene:** Keep `memory.md` updated after every session with progress, decisions, and next steps.
 
@@ -39,7 +40,7 @@
   8. `activity_reports` (customer/provider reports moderated by admin)
 - **Atomic RPCs:** `create_appointment_atomic`, `reschedule_appointment_atomic`, `transition_appointment_status_atomic`
 - **API Base Prefix:** `/api/v1` (standard `{ success, data, meta }` / `{ success: false, error: { code, message, details, requestId } }` envelopes).
-- **Security Invariant:** `SUPABASE_SERVICE_ROLE_KEY` stays strictly in `backend/.env` (never in `frontend/`). Express verifies Supabase JWT via `auth.getUser(token)` and checks live `profiles.role` and `profiles.is_active` on every protected request, paired with PostgreSQL RLS.
+- **Security Invariant:** `SUPABASE_SERVICE_ROLE_KEY` stays strictly in `backend/.env` (never in `frontend/`).
 
 ---
 
@@ -47,10 +48,10 @@
 
 | Component | Status | Verification |
 |---|---|---|
-| Documentation (10 required `.md` files + `memory.md`) | **Complete** | Updated through Session 2 |
+| Documentation (10 required `.md` files + `memory.md`) | **Complete** | Updated through Session 3 |
 | `/supabase` SQL migrations (`001`–`003`) & `seed.sql` | **Complete** | Ready to execute in Supabase SQL Editor |
 | `/backend` Express TypeScript API & tests | **Complete** | `tsc --noEmit`, `tsc` build, and `11/11` Vitest tests passed |
-| `/frontend` Next.js 15 + Tailwind + shadcn/ui app | **Complete** | `tsc --noEmit`, ESLint, and `next build` (`20/20` pages) passed |
+| `/frontend` Design System, Landing Page & Dashboards | **Complete** | `tsc --noEmit`, ESLint (`0` errors), `next build` (`24/24` pages), and 9-route HTTP 200 smoke test passed |
 | Live Supabase `.env` wiring & deployment | **Pending User Action** | User to add Supabase keys and run migrations/seed |
 
 ---
@@ -62,14 +63,16 @@
 - Authored all 10 required specification/architecture docs and initialized `memory.md`.
 
 ### Session 2 — 2026-11-27
+- Created `/supabase` migrations/RLS/RPCs, `/backend` Express REST API + Vitest suite (`11/11` passing), and initial `/frontend` multi-role dashboards.
+
+### Session 3 — 2026-11-27
 - **Completed:**
-  - Created `.gitignore` and `/supabase` SQL migrations (`001_initial_schema.sql`, `002_rls_policies.sql`, `003_atomic_rpcs.sql`, `seed.sql`, `supabase/README.md`).
-  - Built `/backend` Express + TypeScript REST API (`app.ts`, `server.ts`, `auth`, `public`, `appointments`, `provider`, `reports`, `admin`, `health` routes; `SupabaseDataStore` + `InMemoryDataStore`; Luxon slot engine; appointment state machine; `src/scripts/seed.ts`; `.env.example`).
-  - Built `/frontend` Next.js App Router + Tailwind CSS + Radix shadcn/ui app (Auth pages, Public Marketplace & Booking Calendar, Customer Portal, Provider Studio, Admin Console, `.env.example`).
-  - Verified backend (`npm run typecheck && npm run build && npm test`: `11/11` tests passed) and frontend (`npm run typecheck && npm run build`: `20/20` pages built & linted cleanly).
-  - Updated `testing.md`, `development-log.md`, and `memory.md`.
-- **Next Up (User / Session 3):**
-  1. Create Supabase project and run `supabase/migrations/001`–`003` in the Supabase SQL Editor.
-  2. Copy `backend/.env.example` -> `backend/.env` and `frontend/.env.example` -> `frontend/.env.local` with real Supabase credentials.
-  3. Run `cd backend && npm run seed` to create demo Admin, Customer, and Provider accounts + catalog.
-  4. Start `backend` (`npm run dev` on `:4000`) and `frontend` (`npm run dev` on `:3000`) for end-to-end testing, then commit/push to GitHub and deploy to Vercel + Render.
+  - Elevated `/frontend` design system to QueueLess editorial forest-green palette (`#F7F8F6`, `#234B38`, `#DDE8DF`, `#19231D`, `#737D76`, `#E7EAE6`, `#EEF1ED`) with `Fraunces` + `Plus Jakarta Sans`.
+  - Installed `@radix-ui/react-dropdown-menu` and added `DropdownMenu`, `FormField`, `DiscoverySearchBar`, and custom geometric `BrandLogo`.
+  - Refactored landing page into clean modular sections (`HeroSection` with Zod search & interactive slot preview, `CategoriesSection` with 8 categories, `FeaturedProvidersSection` with centralized `MOCK_FEATURED_PROVIDERS` fallback, `HowItWorksSection`, `BenefitsSection`, `ProviderCtaSection`, `Navbar`, and `Footer`).
+  - Wired `/explore`, `/providers/[slug]`, `/register?role=provider`, plus `/about`, `/contact`, `/privacy`, `/terms` with zero dead links.
+  - Added `.eslintrc.json` and verified `npm run typecheck`, `npm run lint`, `npm run build` (`24/24` pages), and 9-route HTTP `200` check.
+  - Added root `package.json` convenience scripts (`dev` starting both backend `:4000` and frontend `:3000`, `dev:frontend`, `dev:backend`, `build`, `typecheck`, `lint`, `test`, `seed`) and verified `npm run dev` boots both servers cleanly (`HTTP 200`).
+- **Honest Limitations / Pending:**
+  - Headless Chromium/Playwright visual browser screenshot inspection was not run (no Chrome/Chromium binary installed in environment; Firefox is installed without Playwright browser automation setup). Visual inspection in your local browser at `http://localhost:3000` is recommended.
+  - Real bookings, auth persistence, and live provider data require configuring `backend/.env` and `frontend/.env.local` with Supabase project keys.

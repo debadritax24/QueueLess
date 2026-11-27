@@ -4,8 +4,7 @@ import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Clock, MapPin, Search } from 'lucide-react';
-import { apiRequest } from '@/lib/api';
-import { formatCurrency } from '@/lib/utils';
+import { EmptyState, LoadingCards } from '@/components/state-panels';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,7 +17,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { EmptyState, ErrorBanner, LoadingCards } from '@/components/state-panels';
+import { MOCK_FEATURED_PROVIDERS } from '@/data/mock-providers';
+import { apiRequest } from '@/lib/api';
+import { formatCurrency } from '@/lib/utils';
 import type { ServiceItem, ServiceProvider } from '@/types/api';
 
 function ExploreInner() {
@@ -26,18 +27,17 @@ function ExploreInner() {
   const [tab, setTab] = useState<'providers' | 'services'>('providers');
   const [q, setQ] = useState(searchParams.get('q') ?? '');
   const [category, setCategory] = useState(searchParams.get('category') ?? 'all');
-  const [city, setCity] = useState('');
+  const [city, setCity] = useState(searchParams.get('city') ?? '');
   const [sort, setSort] = useState('default');
   const [maxDuration, setMaxDuration] = useState('');
 
   const [providers, setProviders] = useState<ServiceProvider[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
+  const [usingDemoData, setUsingDemoData] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
       const pParams = new URLSearchParams();
       if (q.trim()) pParams.set('q', q.trim());
@@ -57,8 +57,76 @@ function ExploreInner() {
       ]);
       setProviders(provRes.data);
       setServices(svcRes.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to fetch marketplace data.');
+      setUsingDemoData(false);
+    } catch {
+      // Fallback to centralized mock showcase data when backend API is offline
+      const qLower = q.trim().toLowerCase();
+      const cityLower = city.trim().toLowerCase();
+
+      const filteredMocks = MOCK_FEATURED_PROVIDERS.filter((m) => {
+        const matchesCategory = category === 'all' || m.category === category;
+        const matchesCity = !cityLower || m.city.toLowerCase().includes(cityLower);
+        const matchesQuery =
+          !qLower ||
+          m.business_name.toLowerCase().includes(qLower) ||
+          m.description.toLowerCase().includes(qLower) ||
+          m.category_label.toLowerCase().includes(qLower) ||
+          m.services.some((s) => s.name.toLowerCase().includes(qLower));
+        return matchesCategory && matchesCity && matchesQuery;
+      });
+
+      const mappedProviders: ServiceProvider[] = filteredMocks.map((m) => ({
+        id: m.id,
+        user_id: m.id,
+        business_name: m.business_name,
+        slug: m.slug,
+        category: m.category,
+        description: m.description,
+        address: null,
+        city: m.city,
+        phone: null,
+        timezone: 'America/New_York',
+        approval_status: 'approved',
+        auto_confirm_bookings: false,
+        status_reason: null,
+        active_service_count: m.services.length,
+        min_price_cents: m.starting_price_cents,
+      }));
+
+      let mappedServices: ServiceItem[] = filteredMocks.flatMap((m) =>
+        m.services.map((s) => ({
+          id: s.id,
+          provider_id: m.id,
+          name: s.name,
+          description: s.description,
+          category: m.category_label,
+          duration_minutes: s.duration_minutes,
+          buffer_minutes: 0,
+          price_cents: s.price_cents,
+          currency: m.currency,
+          is_active: true,
+          provider: {
+            id: m.id,
+            business_name: m.business_name,
+            slug: m.slug,
+            category: m.category,
+            city: m.city,
+            timezone: 'America/New_York',
+          },
+        }))
+      );
+
+      if (maxDuration) {
+        mappedServices = mappedServices.filter((s) => s.duration_minutes <= Number(maxDuration));
+      }
+      if (sort === 'price_asc') mappedServices.sort((a, b) => a.price_cents - b.price_cents);
+      if (sort === 'price_desc') mappedServices.sort((a, b) => b.price_cents - a.price_cents);
+      if (sort === 'duration_asc')
+        mappedServices.sort((a, b) => a.duration_minutes - b.duration_minutes);
+
+      setProviders(mappedProviders);
+      setServices(mappedServices);
+      setUsingDemoData(true);
     } finally {
       setLoading(false);
     }
@@ -69,18 +137,26 @@ function ExploreInner() {
   }, [loadData]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Discover Providers &amp; Services</h1>
-        <p className="text-sm text-muted-foreground">
-          Filter approved providers by business category, city, duration, and price.
-        </p>
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-1.5">
+          <p className="type-label">Marketplace</p>
+          <h1 className="type-page-heading">Discover Providers &amp; Services</h1>
+          <p className="type-small">
+            Filter verified providers by category, city, duration, and transparent starting price.
+          </p>
+        </div>
+        {usingDemoData && (
+          <Badge variant="sage" className="self-start sm:self-auto">
+            Sample showcase data (backend offline)
+          </Badge>
+        )}
       </div>
 
       <Card>
         <CardContent className="p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="relative lg:col-span-2">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-3 h-4 w-4 text-[#737D76]" />
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -94,13 +170,13 @@ function ExploreInner() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Categories</SelectItem>
-              <SelectItem value="clinic">Clinic</SelectItem>
-              <SelectItem value="salon">Salon</SelectItem>
-              <SelectItem value="tutor">Tutor</SelectItem>
-              <SelectItem value="repair">Repair</SelectItem>
-              <SelectItem value="consulting">Consulting</SelectItem>
+              <SelectItem value="clinic">Healthcare / Clinic</SelectItem>
+              <SelectItem value="salon">Beauty, Hair &amp; Salon</SelectItem>
+              <SelectItem value="tutor">Education &amp; Tutoring</SelectItem>
+              <SelectItem value="repair">Home &amp; Tech Repairs</SelectItem>
               <SelectItem value="fitness">Fitness</SelectItem>
-              <SelectItem value="other">Other</SelectItem>
+              <SelectItem value="consulting">Consulting</SelectItem>
+              <SelectItem value="other">Pet Care &amp; Other</SelectItem>
             </SelectContent>
           </Select>
           <Input
@@ -131,7 +207,7 @@ function ExploreInner() {
 
           {tab === 'services' && (
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Max duration (min):</span>
+              <span className="text-xs text-[#737D76]">Max duration (min):</span>
               <Input
                 type="number"
                 value={maxDuration}
@@ -142,12 +218,6 @@ function ExploreInner() {
             </div>
           )}
         </div>
-
-        {error && (
-          <div className="mt-4">
-            <ErrorBanner message={error} onRetry={loadData} />
-          </div>
-        )}
 
         <TabsContent value="providers">
           {loading ? (
@@ -175,11 +245,11 @@ function ExploreInner() {
                 <Card key={p.id} className="flex flex-col justify-between">
                   <CardHeader>
                     <div className="flex items-center justify-between">
-                      <Badge variant="secondary" className="capitalize">
+                      <Badge variant="sage" className="capitalize">
                         {p.category}
                       </Badge>
                       {p.min_price_cents !== null && p.min_price_cents !== undefined && (
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-xs text-[#737D76]">
                           From {formatCurrency(p.min_price_cents)}
                         </span>
                       )}
@@ -190,7 +260,7 @@ function ExploreInner() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2 text-xs text-[#737D76]">
                       <MapPin className="h-3.5 w-3.5" />
                       <span>{p.city || 'Remote / Local'}</span>
                       <span>•</span>
@@ -221,7 +291,7 @@ function ExploreInner() {
                   <CardHeader>
                     <div className="flex items-center justify-between">
                       <Badge variant="outline">{s.category}</Badge>
-                      <span className="font-semibold text-sm">
+                      <span className="font-semibold text-sm text-[#234B38]">
                         {formatCurrency(s.price_cents, s.currency)}
                       </span>
                     </div>
@@ -231,7 +301,7 @@ function ExploreInner() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2 text-xs text-[#737D76]">
                       <Clock className="h-3.5 w-3.5" />
                       <span>{s.duration_minutes} minutes</span>
                     </div>
@@ -253,7 +323,7 @@ function ExploreInner() {
 
 export default function ExplorePage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm text-muted-foreground">Loading marketplace...</div>}>
+    <Suspense fallback={<div className="p-10 text-center text-sm text-[#737D76]">Loading marketplace...</div>}>
       <ExploreInner />
     </Suspense>
   );

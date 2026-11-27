@@ -1,6 +1,9 @@
 import { getSupabaseBrowserClient } from './supabase/client';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000/api/v1';
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  'http://localhost:4000/api/v1';
 
 export class ApiClientError extends Error {
   public readonly status: number;

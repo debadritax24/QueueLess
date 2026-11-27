@@ -82,5 +82,6 @@ QueueLess uses a multi-layered verification strategy covering business rules, AP
 | 2026-11-27 | Backend Unit (`tests/slots.test.ts`) | 5 | 5 | 0 | Slot generation, buffers, exceptions, overlap detection, state machine (`vitest`) |
 | 2026-11-27 | Backend API & Concurrency (`tests/api.integration.test.ts`) | 6 | 6 | 0 | Auth/RBAC, 10-way concurrent booking lock, cancel slot release, reschedule rollback, admin moderation (`supertest`) |
 | 2026-11-27 | Backend Typecheck & Build (`tsc`) | 1 | 1 | 0 | `tsc --noEmit` & `tsc -p tsconfig.json` |
-| 2026-11-27 | Frontend Typecheck, Lint & Prod Build (`next build`) | 1 | 1 | 0 | `tsc --noEmit`, ESLint, and Next.js 15 App Router build (`20/20` pages) |
+| 2026-11-27 | Frontend Typecheck, Lint & Prod Build (`next build`) | 1 | 1 | 0 | `tsc --noEmit`, ESLint (`0` warnings/errors), and Next.js 15 App Router build (`24/24` pages) |
+| 2026-11-27 | Frontend SSR/Static Route Smoke Check (`next start`) | 9 | 9 | 0 | Verified HTTP `200` on `/`, `/explore`, `/providers/harbor-care-dental`, `/login`, `/register`, `/about`, `/contact`, `/privacy`, `/terms` |
 | *Pending `.env` setup* | Live Supabase RPC & Playwright E2E | — | — | — | Requires Supabase URL & keys in `.env` |

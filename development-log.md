@@ -71,3 +71,20 @@ This log tracks engineering progress, architectural trade-offs, challenges, and 
 ### Challenges Solved
 1. **Zod `validateQuery` Type Inference with `.default()` / `.transform()`:** Updated middleware generic signature to `ZodType<T, ZodTypeDef, unknown>` so transformed query schemas compile cleanly under strict TypeScript.
 2. **Unconfigured Supabase Build Safety:** Made browser client and Next.js middleware degrade gracefully when `.env.local` still contains template values so builds and static exploration work prior to credential wiring.
+
+---
+
+## Entry 3 — 2026-11-27: QueueLess Design System & Editorial Landing Experience
+
+### Activities Completed
+- **Design System & Typography (`/frontend/src/app/globals.css`, `tailwind.config.ts`, `layout.tsx`):**
+  - Applied QueueLess forest-green & neutral design palette (`#F7F8F6` background, `#FFFFFF` surface, `#234B38` primary, `#193B2A` hover, `#DDE8DF` soft sage, `#19231D` foreground, `#737D76` secondary text, `#E7EAE6` hairline borders, `#EEF1ED` muted surface).
+  - Configured `Fraunces` (display/section serif) + `Plus Jakarta Sans` (body/UI sans-serif) via `next/font/google`, typography scale utilities, and `prefers-reduced-motion` support.
+  - Added reusable `DropdownMenu` (`@radix-ui/react-dropdown-menu`), `FormField`, `DiscoverySearchBar`, and custom geometric `BrandLogo` mark.
+- **Modular Landing Architecture & Data Separation:**
+  - Created centralized constants (`src/lib/constants.ts`), Zod search schema (`src/lib/validations/search.ts`), and separated showcase data (`src/data/mock-providers.ts`).
+  - Built sticky responsive `Navbar`, `HeroSection` (search + interactive slot preview card), `CategoriesSection` (8 categories with Lucide icons), `FeaturedProvidersSection` (live API with explicit mock showcase fallback), `HowItWorksSection` (3-step editorial grid), `BenefitsSection`, `ProviderCtaSection`, and multi-column `Footer`.
+  - Updated `src/lib/api.ts` to check `NEXT_PUBLIC_API_URL` (falling back to `NEXT_PUBLIC_API_BASE_URL`), updated `/explore`, `/providers/[slug]`, and `/register?role=provider`, and added `/about`, `/contact`, `/privacy`, and `/terms` so zero links are dead.
+- **Verification:**
+  - `npm run typecheck`, `npm run lint` (`0` warnings/errors), and `npm run build` (`24/24` pages) all succeeded.
+  - Smoke-tested `next start` over HTTP across 9 public/auth/info routes (`HTTP 200` on all 9).
