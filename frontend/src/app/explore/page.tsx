@@ -3,11 +3,13 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Clock, MapPin, Search } from 'lucide-react';
+import { ArrowRight, Clock, MapPin, RotateCw, Search } from 'lucide-react';
+import FlipCard from '@/components/react-bits/FlipCard';
+import ScrollExpand from '@/components/react-bits/ScrollExpand';
 import { EmptyState, LoadingCards } from '@/components/state-panels';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -59,7 +61,6 @@ function ExploreInner() {
       setServices(svcRes.data);
       setUsingDemoData(false);
     } catch {
-      // Fallback to centralized mock showcase data when backend API is offline
       const qLower = q.trim().toLowerCase();
       const cityLower = city.trim().toLowerCase();
 
@@ -137,13 +138,14 @@ function ExploreInner() {
   }, [loadData]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1.5">
           <p className="type-label">Marketplace</p>
           <h1 className="type-page-heading">Discover Providers &amp; Services</h1>
           <p className="type-small">
             Filter verified providers by category, city, duration, and transparent starting price.
+            Flip any card for quick actions.
           </p>
         </div>
         {usingDemoData && (
@@ -242,35 +244,69 @@ function ExploreInner() {
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {providers.map((p) => (
-                <Card key={p.id} className="flex flex-col justify-between">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <Badge variant="sage" className="capitalize">
-                        {p.category}
-                      </Badge>
-                      {p.min_price_cents !== null && p.min_price_cents !== undefined && (
-                        <span className="text-xs text-[#737D76]">
-                          From {formatCurrency(p.min_price_cents)}
+                <FlipCard
+                  key={p.id}
+                  fullWidth
+                  height={252}
+                  radius={16}
+                  background="#FFFFFF"
+                  color="#19231D"
+                  shadowColor="#19231D"
+                  shadowOpacity={0.07}
+                  tiltMax={6}
+                  glareOpacity={0.09}
+                  ariaLabel={`${p.business_name} provider card. Flip to view profile link.`}
+                  front={
+                    <div className="flex h-full flex-col justify-between p-6">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <Badge variant="sage" className="capitalize">
+                            {p.category}
+                          </Badge>
+                          {p.min_price_cents !== null && p.min_price_cents !== undefined && (
+                            <span className="text-xs font-medium text-[#19231D]">
+                              From {formatCurrency(p.min_price_cents)}
+                            </span>
+                          )}
+                        </div>
+                        <h2 className="text-base font-semibold text-[#19231D]">{p.business_name}</h2>
+                        <p className="text-sm text-[#737D76] line-clamp-2">
+                          {p.description || 'Verified business accepting online bookings.'}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between border-t border-[#E7EAE6] pt-3 text-xs text-[#737D76]">
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5" />
+                          {p.city || 'Remote / Local'}
                         </span>
-                      )}
+                        <span className="inline-flex items-center gap-1">
+                          <RotateCw className="h-3 w-3" />
+                          {p.active_service_count ?? 0} services
+                        </span>
+                      </div>
                     </div>
-                    <CardTitle className="pt-2">{p.business_name}</CardTitle>
-                    <CardDescription className="line-clamp-2">
-                      {p.description || 'Verified business accepting online bookings.'}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center gap-2 text-xs text-[#737D76]">
-                      <MapPin className="h-3.5 w-3.5" />
-                      <span>{p.city || 'Remote / Local'}</span>
-                      <span>•</span>
-                      <span>{p.active_service_count ?? 0} active services</span>
+                  }
+                  back={
+                    <div className="flex h-full flex-col justify-between bg-[#EEF1ED]/70 p-6">
+                      <div className="space-y-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#234B38]">
+                          Ready for booking
+                        </p>
+                        <h3 className="text-base font-semibold text-[#19231D]">{p.business_name}</h3>
+                        <p className="text-xs text-[#737D76]">
+                          Check live available slots in {p.timezone} and book conflict-free.
+                        </p>
+                      </div>
+                      <Button asChild className="w-full">
+                        <Link href={`/providers/${p.slug}`}>
+                          View Profile &amp; Book
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      </Button>
                     </div>
-                    <Button asChild className="w-full">
-                      <Link href={`/providers/${p.slug}`}>View Profile &amp; Book</Link>
-                    </Button>
-                  </CardContent>
-                </Card>
+                  }
+                />
               ))}
             </div>
           )}
@@ -287,36 +323,101 @@ function ExploreInner() {
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {services.map((s) => (
-                <Card key={s.id} className="flex flex-col justify-between">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <Badge variant="outline">{s.category}</Badge>
-                      <span className="font-semibold text-sm text-[#234B38]">
-                        {formatCurrency(s.price_cents, s.currency)}
-                      </span>
+                <FlipCard
+                  key={s.id}
+                  fullWidth
+                  height={232}
+                  radius={16}
+                  background="#FFFFFF"
+                  color="#19231D"
+                  shadowColor="#19231D"
+                  shadowOpacity={0.07}
+                  tiltMax={6}
+                  glareOpacity={0.09}
+                  ariaLabel={`${s.name} service card. Flip to select a slot.`}
+                  front={
+                    <div className="flex h-full flex-col justify-between p-6">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <Badge variant="outline">{s.category}</Badge>
+                          <span className="font-semibold text-sm text-[#234B38]">
+                            {formatCurrency(s.price_cents, s.currency)}
+                          </span>
+                        </div>
+                        <h2 className="text-base font-semibold text-[#19231D]">{s.name}</h2>
+                        <p className="text-xs text-[#737D76]">
+                          {s.provider?.business_name} • {s.provider?.city || 'Local'}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between border-t border-[#E7EAE6] pt-3 text-xs text-[#737D76]">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5" />
+                          {s.duration_minutes} minutes
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <RotateCw className="h-3 w-3" />
+                          Flip
+                        </span>
+                      </div>
                     </div>
-                    <CardTitle className="pt-2">{s.name}</CardTitle>
-                    <CardDescription>
-                      {s.provider?.business_name} • {s.provider?.city || 'Local'}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center gap-2 text-xs text-[#737D76]">
-                      <Clock className="h-3.5 w-3.5" />
-                      <span>{s.duration_minutes} minutes</span>
+                  }
+                  back={
+                    <div className="flex h-full flex-col justify-between bg-[#234B38] p-6 text-white">
+                      <div className="space-y-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#DDE8DF]">
+                          {s.provider?.business_name}
+                        </span>
+                        <p className="text-sm leading-relaxed text-[#DDE8DF] line-clamp-3">
+                          {s.description || 'Reserve a dedicated open time slot online.'}
+                        </p>
+                      </div>
+                      <Button
+                        asChild
+                        className="w-full bg-white text-[#193B2A] hover:bg-[#DDE8DF]"
+                      >
+                        <Link href={`/providers/${s.provider?.slug ?? s.provider_id}?service=${s.id}`}>
+                          Select Slot
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      </Button>
                     </div>
-                    <Button asChild className="w-full">
-                      <Link href={`/providers/${s.provider?.slug ?? s.provider_id}?service=${s.id}`}>
-                        Select Slot
-                      </Link>
-                    </Button>
-                  </CardContent>
-                </Card>
+                  }
+                />
               ))}
             </div>
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Compact container-mode ScrollExpand for business onboarding */}
+      <div className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white h-[320px]">
+        <ScrollExpand
+          src="/images/queueless-about-stage.svg"
+          alt="QueueLess provider calendar stage"
+          title="Own a local studio?"
+          scrollHint="Scroll inside frame"
+          startWidth={62}
+          startHeight={72}
+          startRadius={18}
+          endRadius={0}
+          mediaZoom={1.25}
+          scrollDistance={0.9}
+          holdDistance={0.25}
+          overlayScrim={0.55}
+        >
+          <div className="space-y-3 text-white max-w-lg">
+            <h2 className="font-display text-2xl sm:text-3xl font-medium">
+              List your services on QueueLess.
+            </h2>
+            <p className="text-xs sm:text-sm text-[#DDE8DF]">
+              Accept online bookings without losing control of your working hours.
+            </p>
+            <Button className="bg-white text-[#193B2A] hover:bg-[#DDE8DF]" asChild>
+              <Link href="/register?role=provider">Join as a provider</Link>
+            </Button>
+          </div>
+        </ScrollExpand>
+      </div>
     </div>
   );
 }

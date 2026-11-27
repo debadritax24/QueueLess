@@ -1,0 +1,19 @@
+<svg width="1600" height="900" viewBox="0 0 1600 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1600" height="900" fill="#1C392B"/>
+  <rect width="1600" height="900" fill="url(#aboutGrad)"/>
+  <g opacity="0.2" stroke="#DDE8DF" stroke-width="1.5">
+    <rect x="180" y="140" width="1240" height="620" rx="28"/>
+    <line x1="180" y1="260" x2="1420" y2="260"/>
+    <line x1="590" y1="260" x2="590" y2="760"/>
+    <line x1="1005" y1="260" x2="1005" y2="760"/>
+  </g>
+  <rect x="230" y="310" width="310" height="96" rx="16" fill="#DDE8DF" fill-opacity="0.16"/>
+  <rect x="645" y="420" width="310" height="96" rx="16" fill="#F7F8F6" fill-opacity="0.92"/>
+  <rect x="1060" y="530" width="310" height="96" rx="16" fill="#DDE8DF" fill-opacity="0.22"/>
+  <defs>
+    <linearGradient id="aboutGrad" x1="0" y1="0" x2="1600" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#193B2A"/>
+      <stop offset="1" stop-color="#27533E"/>
+    </linearGradient>
+  </defs>
+</svg>

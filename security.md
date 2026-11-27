@@ -93,7 +93,7 @@ Helper SQL function `public.is_admin()` runs as `SECURITY DEFINER` with `SET sea
 |---|---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Frontend | No | Safe public project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Frontend | No | Public anon key governed by RLS |
-| `NEXT_PUBLIC_API_BASE_URL` | Frontend | No | Express API base URL |
+| `NEXT_PUBLIC_API_URL` | Frontend | No | Express API base URL (read from root `.env` locally, `next.config.ts` filters strictly `NEXT_PUBLIC_*`) |
 | `SUPABASE_URL` | Backend | No | Project URL |
 | `SUPABASE_ANON_KEY` | Backend | No | Used for user-scoped client operations |
 | `SUPABASE_SERVICE_ROLE_KEY` | Backend | **YES** | Bypasses RLS; strictly restricted to Render env vars and local `.env` (gitignored) |

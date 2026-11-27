@@ -40,7 +40,7 @@ function LoginFormInner() {
   const onSubmit = async (values: LoginFormValues) => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
-      toast.error('Configure Supabase keys in frontend/.env.local first.');
+      toast.error('Configure Supabase keys in the root .env file first.');
       return;
     }
 

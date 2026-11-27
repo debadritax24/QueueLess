@@ -88,3 +88,33 @@ This log tracks engineering progress, architectural trade-offs, challenges, and 
 - **Verification:**
   - `npm run typecheck`, `npm run lint` (`0` warnings/errors), and `npm run build` (`24/24` pages) all succeeded.
   - Smoke-tested `next start` over HTTP across 9 public/auth/info routes (`HTTP 200` on all 9).
+
+---
+
+## Entry 4 — 2026-11-27: React Bits Motion Integration (`ScrollExpand`, `FlipCard`) & Atmospheric CTA Footer
+
+### Activities Completed
+- **Dependencies & Assets:** Installed `motion` in `/frontend` and added local geometric botanical/calendar stage SVGs (`/public/images/queueless-expand-hero.svg`, `/public/images/queueless-about-stage.svg`).
+- **React Bits Components (Strict TypeScript + CSS):**
+  - Integrated `ScrollExpand` (`src/components/react-bits/ScrollExpand.tsx` + `ScrollExpand.css`) supporting both `useWindowScroll` and container scrolling, `prefers-reduced-motion` safety, and QueueLess display typography.
+  - Integrated `FlipCard` (`src/components/react-bits/FlipCard.tsx` + `FlipCard.css`) using `motion/react` with fluid grid width (`fullWidth` prop), interactive child-link preservation (`closest('a, button, ...')`), keyboard support, and QueueLess light/forest themes.
+- **Site-Wide & Section Integration:**
+  - Landing page (`/`): Added `ScrollShowcaseSection` (`ScrollExpand` with `useWindowScroll`), plus interactive `FlipCard` tiles across `CategoriesSection`, `FeaturedProvidersSection`, `HowItWorksSection`, `BenefitsSection`, and `ProviderCtaSection`.
+  - Secondary pages: Integrated `ScrollExpand` + `FlipCard` on `/about` and `/explore` (provider/service cards + compact container-mode onboarding stage).
+- **Atmospheric CTA Footer (`src/components/navigation/footer.tsx`):**
+  - Replaced standard footer on public routes with a warm sunlit-to-sage horizon gradient flowing through layered translucent SVG waves into pure white, paired with centered serif CTA (`"Bring clarity, structure, and calm to your schedule"` + `"Start your schedule"` pill) and a clean 3-column right-aligned directory (`Product`, `Company`, `Legal`).
+- **Verification:** `npm run typecheck`, `npm run lint` (`0` errors), `npm run build` (`24/24` pages), and 9-route `next start` HTTP `200` check all succeeded.
+
+---
+
+## Entry 5 — 2026-11-27: Unified Root `.env` & Single `node_modules` (npm Workspaces)
+
+### Activities Completed
+- **Unified Root Environment Config:**
+  - Created root `.env.example` and `.env` (gitignored) consolidating backend and `NEXT_PUBLIC_*` frontend variables into one file; removed redundant `backend/.env.example` and `frontend/.env.example`.
+  - Updated `backend/src/config/env.ts` and `backend/src/lib/supabase.ts` to read root `.env` cleanly (and fall back gracefully when placeholder credentials are still present).
+  - Updated `frontend/next.config.ts` to load root `../.env` and explicitly whitelist **only** `NEXT_PUBLIC_*` keys into Next.js `env`, keeping `SUPABASE_SERVICE_ROLE_KEY` isolated from browser bundles.
+- **Single Root `node_modules` via npm Workspaces:**
+  - Added `"workspaces": ["frontend", "backend"]` and workspace-targeted scripts to root `package.json`.
+  - Removed nested `backend/node_modules`, `frontend/node_modules`, and workspace lockfiles, then ran `npm install` at root (`564` hoisted packages in a single `/node_modules`).
+- **Verification:** Confirmed zero nested `node_modules` exist and passed `npm run typecheck`, `npm run lint`, `npm test` (`11/11` passing), and `npm run build` (`backend` + `frontend` `24/24` pages).

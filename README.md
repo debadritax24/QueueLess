@@ -66,9 +66,9 @@ QueueLess/
 
 ## Environment Configuration
 
-When implementation is scaffolded, configure environment files from templates (never commit `.env` files):
+QueueLess uses a **single unified root `.env` file** (copied from `.env.example`, never committed to Git). `frontend/next.config.ts` forwards only `NEXT_PUBLIC_*` variables to the client bundle—`SUPABASE_SERVICE_ROLE_KEY` stays strictly server-side in `backend`.
 
-### `backend/.env`
+### Root `.env`
 
 ```env
 PORT=4000
@@ -77,19 +77,15 @@ FRONTEND_ORIGIN=http://localhost:3000
 SUPABASE_URL=https://your-project-ref.supabase.co
 SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
-```
 
-### `frontend/.env.local`
-
-```env
-NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/api/v1
+NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 ```
 
 ---
 
-## Setup & Execution Instructions (Target Workflow)
+## Setup & Execution Instructions
 
 ### 1. Database Setup (Supabase)
 1. Create a new Supabase project.
@@ -99,40 +95,29 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
    - Indexes, triggers, and exclusion constraints
    - Atomic transactional RPC functions
    - Row Level Security (RLS) policies
-3. Optionally run `supabase/seed.sql` to populate sample categories, providers, and test records.
+3. Optionally run `npm run seed` after filling `.env` to create demo users and sample providers.
 
-### 2. Run Locally (Monorepo Root or Individually)
+### 2. Install & Run Locally (Single Root `node_modules`)
 
-From the repository root, start both backend (`:4000`) and frontend (`:3000`) together:
+Dependencies are managed via **npm workspaces** (`frontend` and `backend` share a single root `node_modules/`):
+
 ```bash
-npm run dev
+cp .env.example .env   # Fill in your Supabase credentials
+npm install            # Installs dependencies once at repo root
+npm run dev            # Starts Express (:4000) and Next.js (:3000) together
 ```
 
-Or run each service separately:
-
-**Backend (`backend/`):**
+Or run each workspace individually:
 ```bash
-cd backend
-cp .env.example .env   # Fill in Supabase credentials
-npm install
-npm run dev            # Starts Express server on http://localhost:4000
+npm run dev:backend
+npm run dev:frontend
 ```
 
-**Frontend (`frontend/`):**
+### 3. Running Checks & Tests
 ```bash
-cd frontend
-cp .env.example .env.local   # Fill in public Supabase URL, anon key & API URL
-npm install
-npm run dev                  # Starts Next.js app on http://localhost:3000
-```
-
-### 3. Running Tests
-```bash
-# Backend unit & API integration tests
-cd backend && npm test
-
-# Frontend component & E2E tests
-cd frontend && npm test
+npm test       # Runs backend Vitest unit + API integration suite
+npm run lint   # Runs Next.js ESLint check
+npm run build  # Builds both backend and frontend
 ```
 
 ---

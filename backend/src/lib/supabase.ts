@@ -5,7 +5,14 @@ export function createSupabaseClients(env: AppEnv): {
   supabaseAdmin: SupabaseClient | null;
   createUserClient: (token: string) => SupabaseClient | null;
 } {
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.SUPABASE_ANON_KEY) {
+  if (
+    !env.SUPABASE_URL ||
+    env.SUPABASE_URL.includes('your-project-ref') ||
+    !env.SUPABASE_SERVICE_ROLE_KEY ||
+    env.SUPABASE_SERVICE_ROLE_KEY === 'your-supabase-service-role-key' ||
+    !env.SUPABASE_ANON_KEY ||
+    env.SUPABASE_ANON_KEY === 'your-supabase-anon-key'
+  ) {
     return {
       supabaseAdmin: null,
       createUserClient: () => null,

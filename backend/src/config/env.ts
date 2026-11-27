@@ -1,7 +1,17 @@
+import fs from 'fs';
+import path from 'path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-dotenv.config();
+const rootEnvPath = path.resolve(__dirname, '../../../.env');
+const localEnvPath = path.resolve(process.cwd(), '.env');
+
+if (fs.existsSync(rootEnvPath)) {
+  dotenv.config({ path: rootEnvPath });
+}
+if (localEnvPath !== rootEnvPath && fs.existsSync(localEnvPath)) {
+  dotenv.config({ path: localEnvPath });
+}
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
@@ -15,15 +25,30 @@ const envSchema = z.object({
 export type AppEnv = z.infer<typeof envSchema>;
 
 export function loadEnv(): AppEnv {
-  const parsed = envSchema.safeParse(process.env);
+  const normalizedInput = {
+    ...process.env,
+    SUPABASE_URL: process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
+    SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  };
+
+  const parsed = envSchema.safeParse(normalizedInput);
   if (!parsed.success) {
     throw new Error(`Invalid backend environment configuration: ${parsed.error.message}`);
   }
+
   const env = parsed.data;
   if (env.NODE_ENV !== 'test') {
-    if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    const isPlaceholder =
+      !env.SUPABASE_URL ||
+      env.SUPABASE_URL.includes('your-project-ref') ||
+      !env.SUPABASE_ANON_KEY ||
+      env.SUPABASE_ANON_KEY === 'your-supabase-anon-key' ||
+      !env.SUPABASE_SERVICE_ROLE_KEY ||
+      env.SUPABASE_SERVICE_ROLE_KEY === 'your-supabase-service-role-key';
+
+    if (isPlaceholder) {
       console.warn(
-        '[QueueLess API] Warning: SUPABASE_URL, SUPABASE_ANON_KEY, or SUPABASE_SERVICE_ROLE_KEY is missing. Database calls will fail until backend/.env is configured.'
+        '[QueueLess API] Warning: Supabase credentials are not yet configured in root .env. Database calls will fail until valid keys are added.'
       );
     }
   }

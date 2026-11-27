@@ -12,8 +12,9 @@
   - `/frontend`: Next.js 15 (App Router), TypeScript, Tailwind CSS, shadcn/ui + Radix primitives (`Fraunces` + `Plus Jakarta Sans`, `#F7F8F6` / `#234B38` / `#DDE8DF` design system) — target deployment on **Vercel**.
   - `/backend`: Node.js + Express.js + TypeScript REST API (`/api/v1`) — target deployment on **Render**.
   - `/supabase`: SQL migrations (`001_initial_schema.sql`, `002_rls_policies.sql`, `003_atomic_rpcs.sql`), `seed.sql`, and setup `README.md`.
-- **Frontend API Config:** `frontend/src/lib/api.ts` reads `NEXT_PUBLIC_API_URL` (with `NEXT_PUBLIC_API_BASE_URL` fallback).
-- **Supabase Configuration:** Complete SQL migrations, RLS policies, atomic RPCs, and `.env.example` templates are generated; user supplies real Supabase URL & keys in `.env` / `.env.local`.
+- **Frontend API Config:** `frontend/src/lib/api.ts` reads `NEXT_PUBLIC_API_URL` (with `NEXT_PUBLIC_API_BASE_URL` fallback). Root `.env` holds all variables in one place; `frontend/next.config.ts` forwards only `NEXT_PUBLIC_*` keys while `backend/src/config/env.ts` reads root `.env` + `process.env`.
+- **Dependencies:** Managed via **npm workspaces** (`"workspaces": ["frontend", "backend"]` in root `package.json`), producing a single root `/node_modules` directory.
+- **Supabase Configuration:** Complete SQL migrations, RLS policies, atomic RPCs, and root `.env.example` / `.env` templates are generated; user supplies real Supabase URL & keys in root `.env`.
 - **Session Hygiene:** Keep `memory.md` updated after every session with progress, decisions, and next steps.
 
 ---
@@ -73,6 +74,9 @@
   - Wired `/explore`, `/providers/[slug]`, `/register?role=provider`, plus `/about`, `/contact`, `/privacy`, `/terms` with zero dead links.
   - Added `.eslintrc.json` and verified `npm run typecheck`, `npm run lint`, `npm run build` (`24/24` pages), and 9-route HTTP `200` check.
   - Added root `package.json` convenience scripts (`dev` starting both backend `:4000` and frontend `:3000`, `dev:frontend`, `dev:backend`, `build`, `typecheck`, `lint`, `test`, `seed`) and verified `npm run dev` boots both servers cleanly (`HTTP 200`).
+  - Installed `motion` and integrated React Bits `ScrollExpand` and `FlipCard` across `/`, `/explore`, and `/about` (`CategoriesSection`, `FeaturedProvidersSection`, `HowItWorksSection`, `BenefitsSection`, `ProviderCtaSection`, plus `/public/images/*.svg` local visuals).
+  - Updated `Footer` (`src/components/navigation/footer.tsx`) to the atmospheric horizon-to-wave CTA footer design (`"Bring clarity, structure, and calm to your schedule"` + `"Start your schedule"` pill + `Product` / `Company` / `Legal` columns) and verified `typecheck`, `lint` (`0` errors), `next build` (`24/24` pages), and 9-route HTTP `200` smoke check.
+  - Consolidated into a single root `.env` (with strict `NEXT_PUBLIC_*` forwarding in `frontend/next.config.ts` and root `.env` loading in `backend/src/config/env.ts`) and unified dependencies into one root `node_modules` via npm workspaces (`npm run typecheck`, `npm run lint`, `npm test` `11/11`, and `npm run build` all passing).
 - **Honest Limitations / Pending:**
   - Headless Chromium/Playwright visual browser screenshot inspection was not run (no Chrome/Chromium binary installed in environment; Firefox is installed without Playwright browser automation setup). Visual inspection in your local browser at `http://localhost:3000` is recommended.
   - Real bookings, auth persistence, and live provider data require configuring `backend/.env` and `frontend/.env.local` with Supabase project keys.

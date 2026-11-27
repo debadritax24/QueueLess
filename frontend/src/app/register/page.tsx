@@ -53,7 +53,7 @@ function RegisterInner() {
   const onSubmit = async (values: RegisterFormValues) => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
-      toast.error('Configure Supabase keys in frontend/.env.local to register live accounts.');
+      toast.error('Configure Supabase keys in the root .env file to register live accounts.');
       return;
     }
 
@@ -106,8 +106,8 @@ function RegisterInner() {
         <CardContent>
           {!configured && (
             <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              Supabase keys are not configured in <code>frontend/.env.local</code> yet. Add your
-              project URL &amp; anon key to enable live signups.
+              Supabase keys are not configured in root <code>.env</code> yet. Add your project URL
+              &amp; anon key to enable live signups.
             </div>
           )}
 

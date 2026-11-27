@@ -1,5 +1,8 @@
+'use client';
+
 import Link from 'next/link';
-import { ArrowRight, CalendarCheck, SlidersHorizontal, Users } from 'lucide-react';
+import { ArrowRight, CalendarCheck, RotateCw, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
+import FlipCard from '@/components/react-bits/FlipCard';
 import { Button } from '@/components/ui/button';
 
 export function ProviderCtaSection() {
@@ -45,46 +48,87 @@ export function ProviderCtaSection() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="rounded-xl border border-white/15 bg-[#193B2A]/80 p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#DDE8DF]">
-                    Provider Studio Preview
-                  </span>
-                  <span className="rounded-full bg-[#DDE8DF]/15 px-2.5 py-0.5 text-[11px] text-[#DDE8DF]">
-                    Zero double-booking
-                  </span>
-                </div>
+              <FlipCard
+                fullWidth
+                height={330}
+                radius={16}
+                background="#193B2A"
+                color="#FFFFFF"
+                shadowColor="#0D1F16"
+                shadowOpacity={0.35}
+                tiltMax={6}
+                glareOpacity={0.14}
+                hoverScale={1.015}
+                ariaLabel="Provider studio preview card. Flip to inspect security guarantees."
+                front={
+                  <div className="flex h-full flex-col justify-between p-5 sm:p-6 bg-[#193B2A] text-white">
+                    <div className="flex items-center justify-between border-b border-white/15 pb-3">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[#DDE8DF]">
+                        Provider Studio Preview
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#DDE8DF]/15 px-2.5 py-0.5 text-[11px] text-[#DDE8DF]">
+                        <RotateCw className="h-3 w-3" />
+                        Flip
+                      </span>
+                    </div>
 
-                <div className="space-y-3 text-sm">
-                  <div className="flex items-start gap-3 rounded-lg bg-white/5 p-3">
-                    <SlidersHorizontal className="h-4 w-4 text-[#DDE8DF] mt-0.5 shrink-0" />
-                    <div>
-                      <p className="font-medium text-white">Custom durations &amp; buffers</p>
-                      <p className="text-xs text-[#DDE8DF]/80">
-                        Automatic cleanup gaps between consecutive appointments
-                      </p>
+                    <div className="space-y-3 text-sm">
+                      <div className="flex items-start gap-3 rounded-lg bg-white/5 p-3">
+                        <SlidersHorizontal className="h-4 w-4 text-[#DDE8DF] mt-0.5 shrink-0" />
+                        <div>
+                          <p className="font-medium text-white">Custom durations &amp; buffers</p>
+                          <p className="text-xs text-[#DDE8DF]/80">
+                            Automatic cleanup gaps between consecutive appointments
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3 rounded-lg bg-white/5 p-3">
+                        <CalendarCheck className="h-4 w-4 text-[#DDE8DF] mt-0.5 shrink-0" />
+                        <div>
+                          <p className="font-medium text-white">Weekly shifts &amp; holiday overrides</p>
+                          <p className="text-xs text-[#DDE8DF]/80">
+                            Split schedules and closed dates updated in real time
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3 rounded-lg bg-white/5 p-3">
+                        <Users className="h-4 w-4 text-[#DDE8DF] mt-0.5 shrink-0" />
+                        <div>
+                          <p className="font-medium text-white">Approve or auto-confirm</p>
+                          <p className="text-xs text-[#DDE8DF]/80">
+                            Accept, reject, complete, or release cancelled slots cleanly
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-start gap-3 rounded-lg bg-white/5 p-3">
-                    <CalendarCheck className="h-4 w-4 text-[#DDE8DF] mt-0.5 shrink-0" />
-                    <div>
-                      <p className="font-medium text-white">Weekly shifts &amp; holiday overrides</p>
-                      <p className="text-xs text-[#DDE8DF]/80">
-                        Split schedules and closed dates updated in real time
-                      </p>
+                }
+                back={
+                  <div className="flex h-full flex-col justify-between p-5 sm:p-6 bg-[#152E21] text-white">
+                    <div className="flex items-center justify-between border-b border-white/15 pb-3">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[#DDE8DF]">
+                        Operational Guarantees
+                      </span>
+                      <ShieldCheck className="h-4 w-4 text-[#DDE8DF]" />
                     </div>
+
+                    <ul className="space-y-2.5 text-xs sm:text-sm text-[#DDE8DF]">
+                      <li>✓ Database-enforced zero double-booking locks</li>
+                      <li>✓ Strict provider-only ownership over services &amp; slots</li>
+                      <li>✓ Cancelled &amp; rejected appointments reopen capacity</li>
+                      <li>✓ Immutable appointment status history audit trail</li>
+                    </ul>
+
+                    <Button
+                      size="sm"
+                      className="w-full bg-white text-[#193B2A] hover:bg-[#DDE8DF]"
+                      asChild
+                    >
+                      <Link href="/register?role=provider">Create provider account</Link>
+                    </Button>
                   </div>
-                  <div className="flex items-start gap-3 rounded-lg bg-white/5 p-3">
-                    <Users className="h-4 w-4 text-[#DDE8DF] mt-0.5 shrink-0" />
-                    <div>
-                      <p className="font-medium text-white">Approve or auto-confirm</p>
-                      <p className="text-xs text-[#DDE8DF]/80">
-                        Accept, reject, complete, or release cancelled slots cleanly
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                }
+              />
             </div>
           </div>
         </div>

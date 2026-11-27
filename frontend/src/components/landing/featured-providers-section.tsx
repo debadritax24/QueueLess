@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, MapPin, Star } from 'lucide-react';
+import { ArrowRight, MapPin, RotateCw, Star } from 'lucide-react';
+import FlipCard from '@/components/react-bits/FlipCard';
+import { LoadingCards } from '@/components/state-panels';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { LoadingCards } from '@/components/state-panels';
 import { MOCK_FEATURED_PROVIDERS, type MockFeaturedProvider } from '@/data/mock-providers';
 import { apiRequest } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
@@ -26,6 +27,7 @@ interface DisplayProvider {
   initials: string;
   avatar_bg: string;
   avatar_fg: string;
+  services_preview: Array<{ name: string; duration_minutes: number; price_cents: number }>;
   is_mock: boolean;
 }
 
@@ -48,6 +50,7 @@ function toDisplayFromLive(p: ServiceProvider): DisplayProvider {
     initials: initials || 'QL',
     avatar_bg: '#DDE8DF',
     avatar_fg: '#193B2A',
+    services_preview: [],
     is_mock: false,
   };
 }
@@ -68,6 +71,11 @@ function toDisplayFromMock(m: MockFeaturedProvider): DisplayProvider {
     initials: m.initials,
     avatar_bg: m.avatar_bg,
     avatar_fg: m.avatar_fg,
+    services_preview: m.services.map((s) => ({
+      name: s.name,
+      duration_minutes: s.duration_minutes,
+      price_cents: s.price_cents,
+    })),
     is_mock: true,
   };
 }
@@ -90,7 +98,7 @@ export function FeaturedProvidersSection() {
         }
       })
       .catch(() => {
-        // Gracefully remain on centralized mock showcase data when backend is offline
+        // Remain on centralized mock showcase providers when offline
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -117,6 +125,9 @@ export function FeaturedProvidersSection() {
               )}
             </div>
             <h2 className="type-section-heading">Trusted businesses ready to book</h2>
+            <p className="type-small">
+              Flip any provider card to inspect available services or open their live calendar.
+            </p>
           </div>
 
           <Button variant="outline" asChild>
@@ -132,71 +143,130 @@ export function FeaturedProvidersSection() {
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {providers.map((p) => (
-              <article
+              <FlipCard
                 key={p.id}
-                className="flex flex-col justify-between rounded-xl border border-[#E7EAE6] bg-[#F7F8F6]/50 p-6 transition-all duration-150 hover:border-[#234B38]/40 hover:bg-white hover:shadow-calm"
-              >
-                <div className="space-y-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-semibold"
-                        style={{ backgroundColor: p.avatar_bg, color: p.avatar_fg }}
-                        aria-hidden="true"
-                      >
-                        {p.initials}
+                fullWidth
+                height={286}
+                radius={16}
+                background="#F7F8F6"
+                color="#19231D"
+                shadowColor="#19231D"
+                shadowOpacity={0.07}
+                tiltMax={6}
+                glareOpacity={0.1}
+                hoverScale={1.015}
+                ariaLabel={`${p.business_name} card. Flip to view services and book.`}
+                front={
+                  <div className="flex h-full flex-col justify-between p-6">
+                    <div className="space-y-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-semibold"
+                            style={{ backgroundColor: p.avatar_bg, color: p.avatar_fg }}
+                            aria-hidden="true"
+                          >
+                            {p.initials}
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="truncate text-base font-semibold text-[#19231D]">
+                              {p.business_name}
+                            </h3>
+                            <p className="truncate text-xs text-[#737D76] inline-flex items-center gap-1">
+                              <MapPin className="h-3 w-3 shrink-0" />
+                              {p.city}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge variant="outline" className="shrink-0 capitalize">
+                          {p.category_label}
+                        </Badge>
                       </div>
-                      <div className="min-w-0">
-                        <h3 className="truncate text-base font-semibold text-[#19231D]">
-                          {p.business_name}
-                        </h3>
-                        <p className="truncate text-xs text-[#737D76] inline-flex items-center gap-1">
-                          <MapPin className="h-3 w-3 shrink-0" />
-                          {p.city}
-                        </p>
+
+                      <p className="text-sm leading-relaxed text-[#737D76] line-clamp-2">
+                        {p.description}
+                      </p>
+                    </div>
+
+                    <div className="space-y-3 border-t border-[#E7EAE6] pt-4">
+                      <div className="flex items-center justify-between text-xs">
+                        {p.rating ? (
+                          <span className="inline-flex items-center gap-1 font-medium text-[#19231D]">
+                            <Star className="h-3.5 w-3.5 fill-[#234B38] text-[#234B38]" />
+                            {p.rating.toFixed(1)}
+                            <span className="text-[#737D76] font-normal">({p.review_count})</span>
+                          </span>
+                        ) : (
+                          <span className="text-[#737D76]">Verified listing</span>
+                        )}
+
+                        {p.starting_price_cents !== null ? (
+                          <span className="font-medium text-[#19231D]">
+                            From {formatCurrency(p.starting_price_cents, p.currency)}
+                          </span>
+                        ) : (
+                          <span className="text-[#737D76]">View services</span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-[#234B38] font-medium">
+                          {p.next_available_label ?? 'Open slots available'}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs text-[#737D76]">
+                          <RotateCw className="h-3 w-3" />
+                          Flip card
+                        </span>
                       </div>
                     </div>
-                    <Badge variant="outline" className="shrink-0 capitalize">
-                      {p.category_label}
-                    </Badge>
                   </div>
+                }
+                back={
+                  <div className="flex h-full flex-col justify-between bg-white p-6">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-[#234B38]">
+                          Bookable Services
+                        </span>
+                        <Badge variant="sage">{p.category_label}</Badge>
+                      </div>
 
-                  <p className="text-sm leading-relaxed text-[#737D76] line-clamp-2">
-                    {p.description}
-                  </p>
-                </div>
+                      {p.services_preview.length > 0 ? (
+                        <ul className="space-y-2.5">
+                          {p.services_preview.slice(0, 3).map((s) => (
+                            <li
+                              key={s.name}
+                              className="flex items-center justify-between rounded-lg bg-[#F7F8F6] px-3 py-2 text-xs"
+                            >
+                              <div className="min-w-0 pr-2">
+                                <p className="truncate font-medium text-[#19231D]">{s.name}</p>
+                                <p className="text-[#737D76]">{s.duration_minutes} mins</p>
+                              </div>
+                              <span className="font-semibold text-[#234B38] shrink-0">
+                                {formatCurrency(s.price_cents, p.currency)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-[#737D76]">
+                          Open this provider&apos;s live schedule to browse services and pick a slot.
+                        </p>
+                      )}
+                    </div>
 
-                <div className="mt-6 space-y-4 border-t border-[#E7EAE6] pt-4">
-                  <div className="flex items-center justify-between text-xs">
-                    {p.rating ? (
-                      <span className="inline-flex items-center gap-1 font-medium text-[#19231D]">
-                        <Star className="h-3.5 w-3.5 fill-[#234B38] text-[#234B38]" />
-                        {p.rating.toFixed(1)}
-                        <span className="text-[#737D76] font-normal">({p.review_count})</span>
-                      </span>
-                    ) : (
-                      <span className="text-[#737D76]">Verified listing</span>
-                    )}
-
-                    {p.starting_price_cents !== null ? (
-                      <span className="font-medium text-[#19231D]">
-                        From {formatCurrency(p.starting_price_cents, p.currency)}
-                      </span>
-                    ) : (
-                      <span className="text-[#737D76]">View services</span>
-                    )}
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E7EAE6]">
+                      <span className="text-xs text-[#737D76] truncate">{p.city}</span>
+                      <Button size="sm" asChild>
+                        <Link href={`/providers/${p.slug}`}>
+                          View &amp; book
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-[#234B38] font-medium">
-                      {p.next_available_label ?? 'Open slots available'}
-                    </span>
-                    <Button size="sm" variant="secondary" asChild>
-                      <Link href={`/providers/${p.slug}`}>View &amp; book</Link>
-                    </Button>
-                  </div>
-                </div>
-              </article>
+                }
+              />
             ))}
           </div>
         )}

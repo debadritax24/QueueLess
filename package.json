@@ -2,15 +2,19 @@
   "name": "queueless",
   "version": "1.0.0",
   "private": true,
-  "description": "QueueLess Smart Appointment Booking Platform monorepo root scripts",
+  "description": "QueueLess Smart Appointment Booking Platform monorepo",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
   "scripts": {
-    "dev": "bash -c 'trap \"kill 0\" INT TERM EXIT; npm --prefix backend run dev & npm --prefix frontend run dev & wait'",
-    "dev:frontend": "npm --prefix frontend run dev",
-    "dev:backend": "npm --prefix backend run dev",
-    "build": "npm --prefix backend run build && npm --prefix frontend run build",
-    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
-    "lint": "npm --prefix frontend run lint",
-    "test": "npm --prefix backend test",
-    "seed": "npm --prefix backend run seed"
+    "dev": "bash -c 'trap \"kill 0\" INT TERM EXIT; npm --workspace=backend run dev & npm --workspace=frontend run dev & wait'",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "dev:backend": "npm --workspace=backend run dev",
+    "build": "npm --workspace=backend run build && npm --workspace=frontend run build",
+    "typecheck": "npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck",
+    "lint": "npm --workspace=frontend run lint",
+    "test": "npm --workspace=backend test",
+    "seed": "npm --workspace=backend run seed"
   }
 }

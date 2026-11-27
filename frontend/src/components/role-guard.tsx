@@ -43,8 +43,8 @@ export function RoleGuard({
             <ShieldAlert className="mx-auto h-8 w-8 text-amber-600" />
             <h2 className="text-lg font-semibold">Supabase Configuration Needed</h2>
             <p className="text-sm text-muted-foreground">
-              Add your Supabase project keys to <code>frontend/.env.local</code> and{' '}
-              <code>backend/.env</code> to access authenticated dashboards.
+              Add your Supabase project keys to the root <code>.env</code> file to access
+              authenticated dashboards.
             </p>
             <Button asChild variant="outline">
               <Link href="/">Return Home</Link>
