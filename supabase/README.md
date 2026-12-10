@@ -4,7 +4,9 @@ This directory contains the PostgreSQL schema, Row Level Security (RLS) policies
 
 ## Migration Order
 
-Run the SQL files in the Supabase Dashboard **SQL Editor** (or via Supabase CLI `supabase db push`) in exact numerical order:
+**Fastest Option (Single Script):** Paste `combined_schema.sql` into the Supabase Dashboard **SQL Editor** and run it once.
+
+**Or run step-by-step** in exact numerical order (or via `psql "$DATABASE_URL" -f ...` / Supabase CLI `supabase db push`):
 
 1. `migrations/001_initial_schema.sql` — Extensions (`pgcrypto`, `btree_gist`), custom enums, 8 tables, constraints, indexes, triggers, and GIST slot exclusion constraint.
 2. `migrations/002_rls_policies.sql` — Enables RLS on all tables, defines `is_admin()` and `my_provider_id()` helpers, and applies least-privilege policies + immutable audit trail protection.

@@ -15,6 +15,11 @@
     "typecheck": "npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck",
     "lint": "npm --workspace=frontend run lint",
     "test": "npm --workspace=backend test",
-    "seed": "npm --workspace=backend run seed"
+    "seed": "npm --workspace=backend run seed",
+    "db:push": "npm --workspace=backend run db:push"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.2"
   }
 }

@@ -8,10 +8,11 @@
 
 - **Workflow Approach:** Documentation and architecture first, followed by full-stack monorepo implementation and editorial frontend refinement (`2026-11-27`).
 - **Repository Layout (Monorepo):**
-  - Root (`/`): 10 required assignment `.md` files + `memory.md` + `.gitignore` (plus original `problemstatement.md`).
+  - Root (`/`): `README.md`, `package.json`, `.env`, `.env.example`, `.gitignore`.
+  - `/docs`: All project documentation (`problem-statement.md`, `problemstatement.md`, `requirements.md`, `architecture.md`, `database-design.md`, `api-documentation.md`, `user-flows.md`, `security.md`, `testing.md`, `development-log.md`, `memory.md`).
   - `/frontend`: Next.js 15 (App Router), TypeScript, Tailwind CSS, shadcn/ui + Radix primitives (`Fraunces` + `Plus Jakarta Sans`, `#F7F8F6` / `#234B38` / `#DDE8DF` design system) — target deployment on **Vercel**.
   - `/backend`: Node.js + Express.js + TypeScript REST API (`/api/v1`) — target deployment on **Render**.
-  - `/supabase`: SQL migrations (`001_initial_schema.sql`, `002_rls_policies.sql`, `003_atomic_rpcs.sql`), `seed.sql`, and setup `README.md`.
+  - `/supabase`: SQL migrations (`001_initial_schema.sql`, `002_rls_policies.sql`, `003_atomic_rpcs.sql`), `combined_schema.sql`, `seed.sql`, and setup `README.md`.
 - **Frontend API Config:** `frontend/src/lib/api.ts` reads `NEXT_PUBLIC_API_URL` (with `NEXT_PUBLIC_API_BASE_URL` fallback). Root `.env` holds all variables in one place; `frontend/next.config.ts` forwards only `NEXT_PUBLIC_*` keys while `backend/src/config/env.ts` reads root `.env` + `process.env`.
 - **Dependencies:** Managed via **npm workspaces** (`"workspaces": ["frontend", "backend"]` in root `package.json`), producing a single root `/node_modules` directory.
 - **Supabase Configuration:** Complete SQL migrations, RLS policies, atomic RPCs, and root `.env.example` / `.env` templates are generated; user supplies real Supabase URL & keys in root `.env`.
@@ -50,10 +51,10 @@
 | Component | Status | Verification |
 |---|---|---|
 | Documentation (10 required `.md` files + `memory.md`) | **Complete** | Updated through Session 3 |
-| `/supabase` SQL migrations (`001`–`003`) & `seed.sql` | **Complete** | Ready to execute in Supabase SQL Editor |
+| `/supabase` SQL migrations (`001`–`003`) & `seed.sql` | **Pushed & Verified** | Applied to `db.otfwwucagpnciokvexkz.supabase.co` via `npm run db:push`; all 8 tables & 3 RPCs verified |
 | `/backend` Express TypeScript API & tests | **Complete** | `tsc --noEmit`, `tsc` build, and `11/11` Vitest tests passed |
-| `/frontend` Design System, Landing Page & Dashboards | **Complete** | `tsc --noEmit`, ESLint (`0` errors), `next build` (`24/24` pages), and 9-route HTTP 200 smoke test passed |
-| Live Supabase `.env` wiring & deployment | **Pending User Action** | User to add Supabase keys and run migrations/seed |
+| `/frontend` Design System, Landing Page & Dashboards | **Complete** | `tsc --noEmit`, ESLint (`0` errors), `next build` (`24/24` pages) passed |
+| Live Supabase `.env` wiring | **Partial** | `SUPABASE_URL`, `NEXT_PUBLIC_*`, and `DATABASE_URL` configured; `SUPABASE_SERVICE_ROLE_KEY` still needs Secret key (`sb_secret_...` / `service_role`) before `npm run seed` |
 
 ---
 
@@ -77,6 +78,9 @@
   - Installed `motion` and integrated React Bits `ScrollExpand` and `FlipCard` across `/`, `/explore`, and `/about` (`CategoriesSection`, `FeaturedProvidersSection`, `HowItWorksSection`, `BenefitsSection`, `ProviderCtaSection`, plus `/public/images/*.svg` local visuals).
   - Updated `Footer` (`src/components/navigation/footer.tsx`) to the atmospheric horizon-to-wave CTA footer design (`"Bring clarity, structure, and calm to your schedule"` + `"Start your schedule"` pill + `Product` / `Company` / `Legal` columns) and verified `typecheck`, `lint` (`0` errors), `next build` (`24/24` pages), and 9-route HTTP `200` smoke check.
   - Consolidated into a single root `.env` (with strict `NEXT_PUBLIC_*` forwarding in `frontend/next.config.ts` and root `.env` loading in `backend/src/config/env.ts`) and unified dependencies into one root `node_modules` via npm workspaces (`npm run typecheck`, `npm run lint`, `npm test` `11/11`, and `npm run build` all passing).
+  - Moved all documentation files into `/docs/` (`README.md` kept at root with `./docs/` links) and generated `supabase/combined_schema.sql`.
+  - Saved `DATABASE_URL` (URL-encoded `@`) in root `.env`, added `pg` + `backend/src/scripts/pushSchema.ts` (`npm run db:push`), and successfully pushed migrations `001`–`003` to `db.otfwwucagpnciokvexkz.supabase.co` (all 8 tables and 3 atomic RPCs verified).
+  - Remaining action: replace `SUPABASE_SERVICE_ROLE_KEY` in `.env` with the project's Secret / `service_role` key (`sb_secret_...`), then run `npm run seed`.
 - **Honest Limitations / Pending:**
   - Headless Chromium/Playwright visual browser screenshot inspection was not run (no Chrome/Chromium binary installed in environment; Firefox is installed without Playwright browser automation setup). Visual inspection in your local browser at `http://localhost:3000` is recommended.
   - Real bookings, auth persistence, and live provider data require configuring `backend/.env` and `frontend/.env.local` with Supabase project keys.

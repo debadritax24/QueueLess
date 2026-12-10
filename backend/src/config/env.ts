@@ -50,6 +50,10 @@ export function loadEnv(): AppEnv {
       console.warn(
         '[QueueLess API] Warning: Supabase credentials are not yet configured in root .env. Database calls will fail until valid keys are added.'
       );
+    } else if (env.SUPABASE_SERVICE_ROLE_KEY?.startsWith('sb_publishable_')) {
+      console.warn(
+        '[QueueLess API] Warning: SUPABASE_SERVICE_ROLE_KEY appears to be a publishable key. Replace it with your Supabase Secret / service_role key for admin & RLS-bypass operations.'
+      );
     }
   }
   return env;

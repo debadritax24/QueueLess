@@ -118,3 +118,23 @@ This log tracks engineering progress, architectural trade-offs, challenges, and 
   - Added `"workspaces": ["frontend", "backend"]` and workspace-targeted scripts to root `package.json`.
   - Removed nested `backend/node_modules`, `frontend/node_modules`, and workspace lockfiles, then ran `npm install` at root (`564` hoisted packages in a single `/node_modules`).
 - **Verification:** Confirmed zero nested `node_modules` exist and passed `npm run typecheck`, `npm run lint`, `npm test` (`11/11` passing), and `npm run build` (`backend` + `frontend` `24/24` pages).
+
+---
+
+## Entry 6 — 2026-11-27: Documentation Directory Organization (`docs/`) & Combined Schema Artifact
+
+### Activities Completed
+- Moved all project documentation markdown files (`problem-statement.md`, `problemstatement.md`, `requirements.md`, `architecture.md`, `database-design.md`, `api-documentation.md`, `user-flows.md`, `security.md`, `testing.md`, `development-log.md`, `memory.md`) into `/docs/` while keeping `README.md` at repository root with updated `./docs/...` links.
+- Generated `supabase/combined_schema.sql` combining migrations `001`–`003` for single-paste execution in the Supabase Dashboard SQL Editor.
+- Audited `.env` readiness for pushing schema to Supabase: identified missing `DATABASE_URL` / Supabase CLI access token (required for DDL execution) and noted that `SUPABASE_SERVICE_ROLE_KEY` needs the project's Secret / `service_role` key rather than the publishable key.
+
+---
+
+## Entry 7 — 2026-11-27: Live Supabase Schema Migration Push (`npm run db:push`)
+
+### Activities Completed
+- Added `backend/src/scripts/pushSchema.ts` (`npm run db:push`) powered by `pg` with SSL support and safe URI parsing for passwords containing special characters (`@`).
+- Stored `DATABASE_URL` in root `.env` (and documented template in `.env.example`).
+- Executed `npm run db:push` against `db.otfwwucagpnciokvexkz.supabase.co`, applying `001_initial_schema.sql`, `002_rls_policies.sql`, and `003_atomic_rpcs.sql`.
+- Verified live creation of all 8 public tables (`activity_reports`, `appointment_status_history`, `appointments`, `profiles`, `provider_availability`, `provider_availability_exceptions`, `service_providers`, `services`) and all 3 atomic RPCs (`create_appointment_atomic`, `reschedule_appointment_atomic`, `transition_appointment_status_atomic`).
+- Re-verified `npm run typecheck`, `npm run lint`, `npm test` (`11/11` passing), and `npm run build` (`backend` + `frontend` `24/24` pages).

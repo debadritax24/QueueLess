@@ -30,18 +30,21 @@ QueueLess is a full-stack multi-role appointment scheduling and service discover
 ```text
 QueueLess/
 ├── README.md                   # Project overview & setup instructions
-├── problem-statement.md        # Problem definition, objectives, and scope
-├── requirements.md             # Functional & non-functional requirements
-├── architecture.md             # System architecture, workflows & Mermaid diagrams
-├── database-design.md          # PostgreSQL schema, constraints, indexes & ERD
-├── api-documentation.md        # REST API specification, schemas & error codes
-├── user-flows.md               # Customer, provider, and admin workflows
-├── security.md                 # AuthN, AuthZ, RLS policies & data protection
-├── testing.md                  # Test strategy, test cases & edge-case matrix
-├── development-log.md          # Chronological engineering log & decisions
+├── .env.example                # Unified root environment template
+├── docs/
+│   ├── problem-statement.md    # Problem definition, objectives, and scope
+│   ├── requirements.md         # Functional & non-functional requirements
+│   ├── architecture.md         # System architecture, workflows & Mermaid diagrams
+│   ├── database-design.md      # PostgreSQL schema, constraints, indexes & ERD
+│   ├── api-documentation.md    # REST API specification, schemas & error codes
+│   ├── user-flows.md           # Customer, provider, and admin workflows
+│   ├── security.md             # AuthN, AuthZ, RLS policies & data protection
+│   ├── testing.md              # Test strategy, test cases & edge-case matrix
+│   ├── development-log.md      # Chronological engineering log & decisions
+│   └── memory.md               # Cross-session project memory
 ├── frontend/                   # Next.js + Tailwind CSS + shadcn/ui (Vercel)
 ├── backend/                    # Node.js + Express.js + TypeScript API (Render)
-└── supabase/                   # SQL migrations, RPC functions, RLS & seed scripts
+└── supabase/                   # SQL migrations, combined_schema.sql, RLS & seed scripts
 ```
 
 > **Current Phase:** Architecture & Specification Design Complete. Implementation scaffolding (`/supabase`, `/backend`, `/frontend`) follows documentation review.
@@ -88,14 +91,14 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 ## Setup & Execution Instructions
 
 ### 1. Database Setup (Supabase)
-1. Create a new Supabase project.
-2. Run the SQL migration files in `supabase/migrations/` in chronological order via the Supabase SQL Editor (or Supabase CLI):
+1. Open your Supabase Dashboard **SQL Editor**.
+2. Run [supabase/combined_schema.sql](./supabase/combined_schema.sql) (or run `supabase/migrations/001` through `003` in numerical order):
    - Extensions (`pgcrypto`, `btree_gist`) and custom enums
    - Core tables (`profiles`, `service_providers`, `services`, `provider_availability`, `provider_availability_exceptions`, `appointments`, `appointment_status_history`, `activity_reports`)
    - Indexes, triggers, and exclusion constraints
    - Atomic transactional RPC functions
    - Row Level Security (RLS) policies
-3. Optionally run `npm run seed` after filling `.env` to create demo users and sample providers.
+3. After updating `SUPABASE_SERVICE_ROLE_KEY` in `.env` with your project's Secret / `service_role` key, optionally run `npm run seed` to create demo users and sample providers.
 
 ### 2. Install & Run Locally (Single Root `node_modules`)
 
@@ -134,12 +137,13 @@ npm run build  # Builds both backend and frontend
 
 ## Documentation Index
 
-- [Problem Statement](file:///home/debdritax24/Documents/QueueLess/problem-statement.md)
-- [Requirements](file:///home/debdritax24/Documents/QueueLess/requirements.md)
-- [System Architecture](file:///home/debdritax24/Documents/QueueLess/architecture.md)
-- [Database Design](file:///home/debdritax24/Documents/QueueLess/database-design.md)
-- [API Documentation](file:///home/debdritax24/Documents/QueueLess/api-documentation.md)
-- [User Flows](file:///home/debdritax24/Documents/QueueLess/user-flows.md)
-- [Security Architecture](file:///home/debdritax24/Documents/QueueLess/security.md)
-- [Testing Plan](file:///home/debdritax24/Documents/QueueLess/testing.md)
-- [Development Log](file:///home/debdritax24/Documents/QueueLess/development-log.md)
+- [Problem Statement](./docs/problem-statement.md)
+- [Requirements](./docs/requirements.md)
+- [System Architecture](./docs/architecture.md)
+- [Database Design](./docs/database-design.md)
+- [API Documentation](./docs/api-documentation.md)
+- [User Flows](./docs/user-flows.md)
+- [Security Architecture](./docs/security.md)
+- [Testing Plan](./docs/testing.md)
+- [Development Log](./docs/development-log.md)
+- [Project Memory](./docs/memory.md)
