@@ -80,8 +80,8 @@ export default function AdminProvidersPage() {
     <RoleGuard allowedRoles={['admin']}>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         <div>
-          <h1 className="text-2xl font-bold">Manage Service Providers</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="type-page-heading">Manage Service Providers</h1>
+          <p className="type-small">
             Approve new business applications, reject invalid entries, or suspend providers.
           </p>
         </div>
@@ -136,7 +136,9 @@ export default function AdminProvidersPage() {
                 <CardContent className="space-y-3">
                   {p.description && <p className="text-xs text-muted-foreground">{p.description}</p>}
                   {p.status_reason && (
-                    <p className="text-xs text-amber-800">Moderation note: {p.status_reason}</p>
+                    <p className="text-xs text-amber-800 dark:text-amber-300">
+                      Moderation note: {p.status_reason}
+                    </p>
                   )}
                   <div className="flex flex-wrap gap-2">
                     {p.approval_status !== 'approved' && (

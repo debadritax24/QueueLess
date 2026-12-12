@@ -59,8 +59,8 @@ export default function AdminUsersPage() {
     <RoleGuard allowedRoles={['admin']}>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         <div>
-          <h1 className="text-2xl font-bold">Customers &amp; Users</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="type-page-heading">Customers &amp; Users</h1>
+          <p className="type-small">
             Inspect user accounts and suspend or reactivate access when needed.
           </p>
         </div>

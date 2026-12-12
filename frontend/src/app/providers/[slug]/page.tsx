@@ -146,13 +146,22 @@ export default function ProviderBookingPage() {
     if (isDemoPreview) {
       const mockMatch = MOCK_FEATURED_PROVIDERS.find((m) => m.id === provider.id);
       const demoTimes = mockMatch?.sample_slots ?? ['09:30', '11:00', '14:30', '16:00'];
+      const durationMins =
+        services.find((s) => s.id === selectedServiceId)?.duration_minutes ?? 30;
       setSlots(
-        demoTimes.map((t) => ({
-          start_at: `${selectedDate}T${t}:00.000Z`,
-          end_at: `${selectedDate}T${t}:00.000Z`,
-          local_start: t,
-          local_end: t,
-        }))
+        demoTimes.map((t) => {
+          const [hh, mm] = t.split(':').map(Number);
+          const total = (hh ?? 9) * 60 + (mm ?? 0) + durationMins;
+          const endHh = String(Math.floor(total / 60) % 24).padStart(2, '0');
+          const endMm = String(total % 60).padStart(2, '0');
+          const localEnd = `${endHh}:${endMm}`;
+          return {
+            start_at: `${selectedDate}T${t}:00.000Z`,
+            end_at: `${selectedDate}T${localEnd}:00.000Z`,
+            local_start: t,
+            local_end: localEnd,
+          };
+        })
       );
       return;
     }
@@ -171,7 +180,7 @@ export default function ProviderBookingPage() {
     } finally {
       setLoadingSlots(false);
     }
-  }, [provider, selectedServiceId, selectedDate, isDemoPreview]);
+  }, [provider, selectedServiceId, selectedDate, isDemoPreview, services]);
 
   useEffect(() => {
     loadSlots();
@@ -230,6 +239,11 @@ export default function ProviderBookingPage() {
   const submitReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!provider || isDemoPreview) return;
+    const trimmedDesc = reportDesc.trim();
+    if (trimmedDesc.length < 10) {
+      toast.error('Please enter at least 10 characters describing the issue.');
+      return;
+    }
     try {
       await apiRequest('/reports', {
         method: 'POST',
@@ -238,7 +252,7 @@ export default function ProviderBookingPage() {
           target_type: 'provider',
           target_provider_id: provider.id,
           reason_category: reportReason,
-          description: reportDesc,
+          description: trimmedDesc,
         }),
       });
       toast.success('Report submitted to administrators.');

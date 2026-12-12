@@ -144,13 +144,13 @@ function RegisterInner() {
             <div className="space-y-1.5">
               <Label htmlFor="full_name">Full Name</Label>
               <Input id="full_name" placeholder="Ananya Sharma" {...register('full_name')} />
-              {errors.full_name && <p className="text-xs text-rose-600">{errors.full_name.message}</p>}
+              {errors.full_name && <p className="text-xs text-rose-600 dark:text-rose-400">{errors.full_name.message}</p>}
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" placeholder="ananya@example.in" {...register('email')} />
-              {errors.email && <p className="text-xs text-rose-600">{errors.email.message}</p>}
+              {errors.email && <p className="text-xs text-rose-600 dark:text-rose-400">{errors.email.message}</p>}
             </div>
 
             <div className="space-y-1.5">
@@ -161,7 +161,7 @@ function RegisterInner() {
                 placeholder="Minimum 8 characters"
                 {...register('password')}
               />
-              {errors.password && <p className="text-xs text-rose-600">{errors.password.message}</p>}
+              {errors.password && <p className="text-xs text-rose-600 dark:text-rose-400">{errors.password.message}</p>}
             </div>
 
             <div className="space-y-1.5">

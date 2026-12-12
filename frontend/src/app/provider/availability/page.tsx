@@ -125,8 +125,8 @@ export default function ProviderAvailabilityPage() {
     <RoleGuard allowedRoles={['provider']}>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         <div>
-          <h1 className="text-2xl font-bold">Working Days &amp; Availability</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="type-page-heading">Working Days &amp; Availability</h1>
+          <p className="type-small">
             Set recurring weekly working shifts and date-specific closures or special hours.
           </p>
         </div>
@@ -161,6 +161,7 @@ export default function ProviderAvailabilityPage() {
                       className="grid grid-cols-12 items-center gap-2 rounded-lg border p-2.5"
                     >
                       <select
+                        aria-label={`Shift ${idx + 1} day of week`}
                         value={w.day_of_week}
                         onChange={(e) => updateWindow(idx, { day_of_week: Number(e.target.value) })}
                         className="col-span-4 h-9 rounded-xl border border-input bg-card px-2 text-xs text-foreground"
@@ -172,12 +173,14 @@ export default function ProviderAvailabilityPage() {
                         ))}
                       </select>
                       <Input
+                        aria-label={`Shift ${idx + 1} start time`}
                         type="time"
                         value={w.start_time}
                         onChange={(e) => updateWindow(idx, { start_time: e.target.value })}
                         className="col-span-3 h-9 text-xs"
                       />
                       <Input
+                        aria-label={`Shift ${idx + 1} end time`}
                         type="time"
                         value={w.end_time}
                         onChange={(e) => updateWindow(idx, { end_time: e.target.value })}
@@ -187,10 +190,11 @@ export default function ProviderAvailabilityPage() {
                         type="button"
                         size="icon"
                         variant="ghost"
+                        aria-label={`Remove shift ${idx + 1}`}
                         className="col-span-2"
                         onClick={() => removeWindow(idx)}
                       >
-                        <Trash2 className="h-4 w-4 text-rose-600" />
+                        <Trash2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                       </Button>
                     </div>
                   ))
@@ -222,9 +226,10 @@ export default function ProviderAvailabilityPage() {
                       />
                     </div>
                     <div className="flex items-end pb-2">
-                      <label className="flex items-center gap-2 text-sm">
+                      <label className="flex items-center gap-2 text-sm text-foreground">
                         <input
                           type="checkbox"
+                          className="h-4 w-4 rounded border-input accent-accent"
                           checked={excClosed}
                           onChange={(e) => setExcClosed(e.target.checked)}
                         />
@@ -286,9 +291,10 @@ export default function ProviderAvailabilityPage() {
                         <Button
                           size="icon"
                           variant="ghost"
+                          aria-label={`Delete override for ${exc.exception_date}`}
                           onClick={() => deleteException(exc.id)}
                         >
-                          <Trash2 className="h-4 w-4 text-rose-600" />
+                          <Trash2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                         </Button>
                       </div>
                     ))

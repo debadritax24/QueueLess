@@ -33,7 +33,7 @@ export default function ProviderServicesPage() {
   const [description, setDescription] = useState('');
   const [duration, setDuration] = useState(30);
   const [buffer, setBuffer] = useState(0);
-  const [priceDollars, setPriceDollars] = useState('50.00');
+  const [priceDollars, setPriceDollars] = useState('499.00');
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -79,15 +79,26 @@ export default function ProviderServicesPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedCat = category.trim();
+    const parsedPrice = Number(priceDollars);
+    if (trimmedName.length < 2) {
+      toast.error('Service name must be at least 2 characters.');
+      return;
+    }
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      toast.error('Enter a valid non-negative price.');
+      return;
+    }
     setSaving(true);
-    const priceCents = Math.round(Number(priceDollars) * 100);
+    const priceCents = Math.round(parsedPrice * 100);
     const body = {
-      name,
-      category,
+      name: trimmedName,
+      category: trimmedCat || 'General',
       description: description.trim() || null,
       duration_minutes: Number(duration),
       buffer_minutes: Number(buffer),
-      price_cents: Number.isNaN(priceCents) ? 0 : priceCents,
+      price_cents: priceCents,
       is_active: isActive,
     };
 
@@ -131,8 +142,8 @@ export default function ProviderServicesPage() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">Manage Services</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="type-page-heading">Manage Services</h1>
+            <p className="type-small">
               Configure appointment duration, cleanup buffer, pricing, and availability.
             </p>
           </div>
@@ -179,8 +190,13 @@ export default function ProviderServicesPage() {
                     <Button variant="outline" size="sm" className="flex-1" onClick={() => openEdit(svc)}>
                       Edit
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => handleDelete(svc)}>
-                      <Trash2 className="h-4 w-4 text-rose-600" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Delete ${svc.name}`}
+                      onClick={() => handleDelete(svc)}
+                    >
+                      <Trash2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                     </Button>
                   </div>
                 </CardContent>
@@ -245,9 +261,10 @@ export default function ProviderServicesPage() {
               <Label>Description</Label>
               <Textarea value={description} onChange={(e) => setDescription(e.target.value)} />
             </div>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-2 text-sm text-foreground">
               <input
                 type="checkbox"
+                className="h-4 w-4 rounded border-input accent-accent"
                 checked={isActive}
                 onChange={(e) => setIsActive(e.target.checked)}
               />

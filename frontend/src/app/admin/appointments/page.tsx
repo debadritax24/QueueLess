@@ -54,11 +54,16 @@ export default function AdminAppointmentsPage() {
   const forceCancel = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cancelTarget) return;
+    const trimmed = reason.trim();
+    if (trimmed.length < 3) {
+      toast.error('Please enter a moderation reason of at least 3 characters.');
+      return;
+    }
     try {
       await apiRequest(`/admin/appointments/${cancelTarget.id}/cancel`, {
         method: 'PATCH',
         auth: true,
-        body: JSON.stringify({ reason }),
+        body: JSON.stringify({ reason: trimmed }),
       });
       toast.success('Appointment cancelled by administrator.');
       setCancelTarget(null);
@@ -73,8 +78,8 @@ export default function AdminAppointmentsPage() {
     <RoleGuard allowedRoles={['admin']}>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         <div>
-          <h1 className="text-2xl font-bold">Monitor Platform Appointments</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="type-page-heading">Monitor Platform Appointments</h1>
+          <p className="type-small">
             Inspect all bookings across providers and intervene when disputes arise.
           </p>
         </div>

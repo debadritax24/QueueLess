@@ -92,13 +92,13 @@ function LoginFormInner() {
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" placeholder="you@example.in" {...register('email')} />
-              {errors.email && <p className="text-xs text-rose-600">{errors.email.message}</p>}
+              {errors.email && <p className="text-xs text-rose-600 dark:text-rose-400">{errors.email.message}</p>}
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" {...register('password')} />
-              {errors.password && <p className="text-xs text-rose-600">{errors.password.message}</p>}
+              {errors.password && <p className="text-xs text-rose-600 dark:text-rose-400">{errors.password.message}</p>}
             </div>
 
             <Button type="submit" variant="default" className="w-full" disabled={submitting || !configured}>

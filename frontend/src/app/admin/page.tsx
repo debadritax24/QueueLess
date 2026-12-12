@@ -42,8 +42,8 @@ export default function AdminOverviewPage() {
     <RoleGuard allowedRoles={['admin']}>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Platform Administration</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="type-page-heading">Platform Administration</h1>
+          <p className="type-small">
             Monitor platform health, verify providers, oversee bookings, and moderate reports.
           </p>
         </div>
@@ -60,7 +60,7 @@ export default function AdminOverviewPage() {
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Total Customers</CardDescription>
-                  <CardTitle className="text-3xl">{data.users_by_role.customer ?? 0}</CardTitle>
+                  <CardTitle className="font-serif text-3xl font-normal tabular-nums">{data.users_by_role.customer ?? 0}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Button variant="link" className="px-0" asChild>
@@ -72,7 +72,7 @@ export default function AdminOverviewPage() {
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Pending Provider Approvals</CardDescription>
-                  <CardTitle className="text-3xl">{data.providers_by_status.pending ?? 0}</CardTitle>
+                  <CardTitle className="font-serif text-3xl font-normal tabular-nums">{data.providers_by_status.pending ?? 0}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Button variant="link" className="px-0" asChild>
@@ -84,7 +84,7 @@ export default function AdminOverviewPage() {
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Approved Providers</CardDescription>
-                  <CardTitle className="text-3xl">{data.providers_by_status.approved ?? 0}</CardTitle>
+                  <CardTitle className="font-serif text-3xl font-normal tabular-nums">{data.providers_by_status.approved ?? 0}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <span className="text-xs text-muted-foreground">
@@ -96,7 +96,7 @@ export default function AdminOverviewPage() {
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Open Activity Reports</CardDescription>
-                  <CardTitle className="text-3xl">{data.open_reports_count}</CardTitle>
+                  <CardTitle className="font-serif text-3xl font-normal tabular-nums">{data.open_reports_count}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Button variant="link" className="px-0" asChild>
@@ -114,7 +114,7 @@ export default function AdminOverviewPage() {
               <CardContent className="grid gap-3 grid-cols-2 sm:grid-cols-4 lg:grid-cols-7">
                 {Object.entries(data.appointments_by_status).map(([status, count]) => (
                   <div key={status} className="rounded-lg border p-3 text-center">
-                    <div className="text-xl font-bold">{count}</div>
+                    <div className="font-serif text-2xl font-normal tabular-nums">{count}</div>
                     <div className="text-xs capitalize text-muted-foreground">
                       {status.replace('_', ' ')}
                     </div>

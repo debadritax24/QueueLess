@@ -26,12 +26,40 @@ import type { ServiceItem, ServiceProvider } from '@/types/api';
 
 function ExploreInner() {
   const searchParams = useSearchParams();
-  const [tab, setTab] = useState<'providers' | 'services'>('providers');
+  const initialSort = searchParams.get('sort') ?? 'default';
+  const initialTab =
+    searchParams.get('tab') === 'services' ||
+    ['price_asc', 'price_desc', 'duration_asc'].includes(initialSort)
+      ? 'services'
+      : 'providers';
+
+  const [tab, setTab] = useState<'providers' | 'services'>(initialTab);
   const [q, setQ] = useState(searchParams.get('q') ?? '');
   const [category, setCategory] = useState(searchParams.get('category') ?? 'all');
   const [city, setCity] = useState(searchParams.get('city') ?? '');
-  const [sort, setSort] = useState('default');
+  const [sort, setSort] = useState(initialSort);
   const [maxDuration, setMaxDuration] = useState('');
+
+  useEffect(() => {
+    const nextQ = searchParams.get('q') ?? '';
+    const nextCat = searchParams.get('category') ?? 'all';
+    const nextCity = searchParams.get('city') ?? '';
+    const nextSort = searchParams.get('sort') ?? 'default';
+    const nextTabParam = searchParams.get('tab');
+
+    setQ(nextQ);
+    setCategory(nextCat);
+    setCity(nextCity);
+    setSort(nextSort);
+    if (
+      nextTabParam === 'services' ||
+      ['price_asc', 'price_desc', 'duration_asc'].includes(nextSort)
+    ) {
+      setTab('services');
+    } else if (nextTabParam === 'providers') {
+      setTab('providers');
+    }
+  }, [searchParams]);
 
   const [providers, setProviders] = useState<ServiceProvider[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
@@ -186,7 +214,13 @@ function ExploreInner() {
             onChange={(e) => setCity(e.target.value)}
             placeholder="City (e.g. Bengaluru)"
           />
-          <Select value={sort} onValueChange={setSort}>
+          <Select
+            value={sort}
+            onValueChange={(v) => {
+              setSort(v);
+              if (v !== 'default') setTab('services');
+            }}
+          >
             <SelectTrigger>
               <SelectValue placeholder="Sort services" />
             </SelectTrigger>

@@ -49,11 +49,15 @@ export default function CustomerProfilePage() {
 
   return (
     <RoleGuard allowedRoles={['customer', 'provider', 'admin']}>
-      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 space-y-6">
+        <div>
+          <h1 className="type-page-heading">Profile Settings</h1>
+          <p className="type-small">Manage your personal contact information and timezone.</p>
+        </div>
         <Card>
           <CardHeader>
-            <CardTitle>Profile Settings</CardTitle>
-            <CardDescription>Manage your personal contact information and timezone.</CardDescription>
+            <CardTitle>Personal Details</CardTitle>
+            <CardDescription>Keep your name, phone number, and local timezone updated.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSave} className="space-y-4">

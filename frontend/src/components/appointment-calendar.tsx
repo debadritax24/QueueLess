@@ -61,11 +61,23 @@ export function AppointmentCalendar({
   return (
     <div className="rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-calm">
       <div className="mb-3 flex items-center justify-between">
-        <Button type="button" variant="ghost" size="icon" onClick={() => shiftMonth(-1)}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Previous month"
+          onClick={() => shiftMonth(-1)}
+        >
           <ChevronLeft className="h-4 w-4" />
         </Button>
         <span className="text-sm font-semibold">{monthLabel}</span>
-        <Button type="button" variant="ghost" size="icon" onClick={() => shiftMonth(1)}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Next month"
+          onClick={() => shiftMonth(1)}
+        >
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>

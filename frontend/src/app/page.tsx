@@ -1,3 +1,4 @@
+import FeaturesSectionDemo from '@/components/features-section-demo-2';
 import { BlogAndCtaSection } from '@/components/landing/blog-cta-section';
 import { FaqSection } from '@/components/landing/faq-section';
 import { FeatureTrioSection } from '@/components/landing/feature-trio-section';
@@ -12,6 +13,7 @@ export default function LandingPage() {
     <div>
       <HeroSection />
       <FeatureTrioSection />
+      <FeaturesSectionDemo />
       <SmartInsightsSection />
       <SecurityMetricsSection />
       <TestimonialsCarouselSection />

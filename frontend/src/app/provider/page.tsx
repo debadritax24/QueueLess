@@ -169,9 +169,10 @@ export default function ProviderDashboardPage() {
                   <Label>Description</Label>
                   <Textarea value={description} onChange={(e) => setDescription(e.target.value)} />
                 </div>
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-sm text-foreground">
                   <input
                     type="checkbox"
+                    className="h-4 w-4 rounded border-input accent-accent"
                     checked={autoConfirm}
                     onChange={(e) => setAutoConfirm(e.target.checked)}
                   />
@@ -188,10 +189,10 @@ export default function ProviderDashboardPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-3">
-                  <h1 className="text-2xl sm:text-3xl font-bold">{provider.business_name}</h1>
+                  <h1 className="type-page-heading">{provider.business_name}</h1>
                   <ProviderApprovalBadge status={provider.approval_status} />
                 </div>
-                <p className="text-sm text-muted-foreground">
+                <p className="type-small">
                   Manage incoming bookings, services, and real-time calendar availability.
                 </p>
               </div>
@@ -203,7 +204,7 @@ export default function ProviderDashboardPage() {
             </div>
 
             {provider.approval_status !== 'approved' && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
                 Your provider account status is currently{' '}
                 <strong className="capitalize">{provider.approval_status}</strong>. You can configure
                 your services and working schedule now; customers can discover and book once an
@@ -218,25 +219,25 @@ export default function ProviderDashboardPage() {
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Pending Requests</CardDescription>
-                  <CardTitle className="text-2xl">{analytics?.pending_count ?? 0}</CardTitle>
+                  <CardTitle className="font-serif text-3xl font-normal tabular-nums">{analytics?.pending_count ?? 0}</CardTitle>
                 </CardHeader>
               </Card>
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Today&apos;s Confirmed</CardDescription>
-                  <CardTitle className="text-2xl">{analytics?.today_confirmed_count ?? 0}</CardTitle>
+                  <CardTitle className="font-serif text-3xl font-normal tabular-nums">{analytics?.today_confirmed_count ?? 0}</CardTitle>
                 </CardHeader>
               </Card>
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Completed (30d)</CardDescription>
-                  <CardTitle className="text-2xl">{analytics?.completed_30d_count ?? 0}</CardTitle>
+                  <CardTitle className="font-serif text-3xl font-normal tabular-nums">{analytics?.completed_30d_count ?? 0}</CardTitle>
                 </CardHeader>
               </Card>
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Est. Revenue (30d)</CardDescription>
-                  <CardTitle className="text-2xl">
+                  <CardTitle className="font-serif text-3xl font-normal tabular-nums">
                     {formatCurrency(analytics?.estimated_revenue_30d_cents ?? 0)}
                   </CardTitle>
                 </CardHeader>

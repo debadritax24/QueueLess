@@ -186,6 +186,11 @@ export default function CustomerAppointmentsPage() {
   const submitReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reportTarget) return;
+    const trimmed = reportDesc.trim();
+    if (trimmed.length < 10) {
+      toast.error('Please enter at least 10 characters describing the issue.');
+      return;
+    }
     try {
       await apiRequest('/reports', {
         method: 'POST',
@@ -195,7 +200,7 @@ export default function CustomerAppointmentsPage() {
           target_appointment_id: reportTarget.id,
           target_provider_id: reportTarget.provider_id,
           reason_category: reportCategory,
-          description: reportDesc,
+          description: trimmed,
         }),
       });
       toast.success('Activity report submitted.');
@@ -211,8 +216,8 @@ export default function CustomerAppointmentsPage() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">My Appointments</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="type-page-heading">My Appointments</h1>
+            <p className="type-small">
               Track live statuses, reschedule open slots, or cancel bookings.
             </p>
           </div>
@@ -313,7 +318,7 @@ export default function CustomerAppointmentsPage() {
                           </div>
                         )}
                         {appt.cancellation_reason && (
-                          <div className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800">
+                          <div className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
                             <strong>Reason:</strong> {appt.cancellation_reason}
                           </div>
                         )}

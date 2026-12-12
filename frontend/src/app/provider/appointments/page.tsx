@@ -74,8 +74,8 @@ export default function ProviderAppointmentsPage() {
     <RoleGuard allowedRoles={['provider']}>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         <div>
-          <h1 className="text-2xl font-bold">Appointments &amp; Calendar</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="type-page-heading">Appointments &amp; Calendar</h1>
+          <p className="type-small">
             Accept/reject requests and update live service delivery statuses.
           </p>
         </div>
