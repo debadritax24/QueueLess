@@ -83,8 +83,11 @@ function AnimatedMetric({ target, suffix = '', decimals = 0, label }: AnimatedMe
 
 export function SecurityMetricsSection() {
   return (
-    <section id="security" className="border-y border-border bg-surface-warm py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-20">
+    <section
+      id="security"
+      className="border-y border-border bg-surface-warm min-h-[100dvh] flex flex-col justify-center pt-20 pb-12 snap-start"
+    >
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Upper Two-Column Section (00:04) */}
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5 space-y-5">
@@ -134,7 +137,7 @@ export function SecurityMetricsSection() {
         </div>
 
         {/* Lower Animated Metrics Row (00:04 - 00:05) */}
-        <div className="grid grid-cols-2 gap-8 border-t border-border/70 pt-14 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-8 border-t border-border/70 pt-10 sm:grid-cols-4">
           <AnimatedMetric target={3100} suffix="+" label="Slots coordinated cleanly" />
           <AnimatedMetric target={99.9} decimals={1} suffix="%" label="Conflict-free uptime" />
           <AnimatedMetric target={28} suffix="+" label="Indian cities supported" />

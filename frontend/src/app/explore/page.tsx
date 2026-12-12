@@ -1,10 +1,13 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowRight, Clock, MapPin, RotateCw, Search } from 'lucide-react';
-import FlipCard from '@/components/react-bits/FlipCard';
+import { Search } from 'lucide-react';
+import {
+  ExpandableBookingList,
+  type ExpandableBookingItem,
+} from '@/components/expandable-card-demo-standard';
 import ScrollExpand from '@/components/react-bits/ScrollExpand';
 import { EmptyState, LoadingCards } from '@/components/state-panels';
 import { Badge } from '@/components/ui/badge';
@@ -165,6 +168,88 @@ function ExploreInner() {
     loadData();
   }, [loadData]);
 
+  const providerCards = useMemo<ExpandableBookingItem[]>(
+    () =>
+      providers.map((p) => {
+        const mockMatch = MOCK_FEATURED_PROVIDERS.find((m) => m.id === p.id || m.slug === p.slug);
+        const initials =
+          mockMatch?.initials ??
+          (p.business_name
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((w) => w[0]?.toUpperCase() ?? '')
+            .join('') ||
+            'QL');
+        return {
+          id: p.id,
+          kind: 'provider',
+          title: p.business_name,
+          subtitle: `${p.city || 'India'} • ${p.active_service_count ?? 0} active services`,
+          categoryLabel: p.category,
+          description:
+            p.description || 'Verified local business accepting conflict-free online bookings.',
+          priceLabel:
+            p.min_price_cents !== null && p.min_price_cents !== undefined
+              ? `From ${formatCurrency(p.min_price_cents)}`
+              : 'View pricing',
+          cityLabel: p.city || 'India',
+          timezoneLabel: p.timezone,
+          initials,
+          href: `/providers/${p.slug}`,
+          providerId: p.id,
+          providerSlug: p.slug,
+          servicesPreview: mockMatch?.services.map((s) => ({
+            id: s.id,
+            name: s.name,
+            duration_minutes: s.duration_minutes,
+            price_cents: s.price_cents,
+            currency: mockMatch.currency,
+          })),
+        };
+      }),
+    [providers]
+  );
+
+  const serviceCards = useMemo<ExpandableBookingItem[]>(
+    () =>
+      services.map((s) => {
+        const mockMatch = MOCK_FEATURED_PROVIDERS.find(
+          (m) => m.id === s.provider_id || m.slug === s.provider?.slug
+        );
+        const initials =
+          mockMatch?.initials ??
+          ((s.provider?.business_name ?? s.name)
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((w) => w[0]?.toUpperCase() ?? '')
+            .join('') ||
+            'QL');
+        return {
+          id: s.id,
+          kind: 'service',
+          title: s.name,
+          subtitle: `${s.provider?.business_name ?? 'Verified Provider'} • ${s.provider?.city || 'India'}`,
+          categoryLabel: s.category,
+          description:
+            s.description ||
+            'Reserve a dedicated conflict-free appointment slot online with live IST availability.',
+          priceLabel: formatCurrency(s.price_cents, s.currency),
+          durationLabel: `${s.duration_minutes} mins`,
+          cityLabel: s.provider?.city || 'India',
+          timezoneLabel: s.provider?.timezone || 'Asia/Kolkata',
+          initials,
+          href: `/providers/${s.provider?.slug ?? s.provider_id}?service=${s.id}`,
+          providerId: s.provider_id,
+          serviceId: s.id,
+          providerSlug: s.provider?.slug ?? s.provider_id,
+          sampleSlots: mockMatch?.sample_slots,
+        };
+      }),
+    [services]
+  );
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -173,7 +258,7 @@ function ExploreInner() {
           <h1 className="type-page-heading">Discover Providers &amp; Services</h1>
           <p className="type-small">
             Filter verified providers by category, city, duration, and transparent starting price.
-            Flip any card for quick actions.
+            Click any card to view details and book.
           </p>
         </div>
         {usingDemoData && (
@@ -276,69 +361,7 @@ function ExploreInner() {
               }
             />
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {providers.map((p) => (
-                <FlipCard
-                  key={p.id}
-                  fullWidth
-                  height={252}
-                  radius={20}
-                  tiltMax={5}
-                  glareOpacity={0.12}
-                  ariaLabel={`${p.business_name} provider card. Flip to view profile link.`}
-                  front={
-                    <div className="flex h-full flex-col justify-between rounded-[20px] p-6">
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <Badge variant="sage" className="capitalize">
-                            {p.category}
-                          </Badge>
-                          {p.min_price_cents !== null && p.min_price_cents !== undefined && (
-                            <span className="text-xs font-semibold text-accent">
-                              From {formatCurrency(p.min_price_cents)}
-                            </span>
-                          )}
-                        </div>
-                        <h2 className="text-base font-semibold text-foreground">{p.business_name}</h2>
-                        <p className="line-clamp-2 text-sm text-muted-foreground">
-                          {p.description || 'Verified business accepting online bookings.'}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5 text-accent" />
-                          {p.city || 'India'}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <RotateCw className="h-3 w-3" />
-                          {p.active_service_count ?? 0} services
-                        </span>
-                      </div>
-                    </div>
-                  }
-                  back={
-                    <div className="flex h-full flex-col justify-between rounded-[20px] bg-surface-warm p-6">
-                      <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-                          Ready for booking
-                        </p>
-                        <h3 className="text-base font-semibold text-foreground">{p.business_name}</h3>
-                        <p className="text-xs text-muted-foreground">
-                          Check live available slots in {p.timezone} and book conflict-free.
-                        </p>
-                      </div>
-                      <Button asChild variant="default" className="w-full">
-                        <Link href={`/providers/${p.slug}`}>
-                          View Profile &amp; Book
-                          <ArrowRight className="h-4 w-4" />
-                        </Link>
-                      </Button>
-                    </div>
-                  }
-                />
-              ))}
-            </div>
+            <ExpandableBookingList items={providerCards} layout="grid" />
           )}
         </TabsContent>
 
@@ -351,69 +374,13 @@ function ExploreInner() {
               description="Adjust your keyword, price, or duration filter to discover more services."
             />
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {services.map((s) => (
-                <FlipCard
-                  key={s.id}
-                  fullWidth
-                  height={232}
-                  radius={20}
-                  tiltMax={5}
-                  glareOpacity={0.12}
-                  ariaLabel={`${s.name} service card. Flip to select a slot.`}
-                  front={
-                    <div className="flex h-full flex-col justify-between rounded-[20px] p-6">
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <Badge variant="outline">{s.category}</Badge>
-                          <span className="text-sm font-semibold text-accent">
-                            {formatCurrency(s.price_cents, s.currency)}
-                          </span>
-                        </div>
-                        <h2 className="text-base font-semibold text-foreground">{s.name}</h2>
-                        <p className="text-xs text-muted-foreground">
-                          {s.provider?.business_name} • {s.provider?.city || 'India'}
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5 text-accent" />
-                          {s.duration_minutes} minutes
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <RotateCw className="h-3 w-3" />
-                          Flip
-                        </span>
-                      </div>
-                    </div>
-                  }
-                  back={
-                    <div className="flex h-full flex-col justify-between rounded-[20px] bg-[#111116] p-6 text-white">
-                      <div className="space-y-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-300">
-                          {s.provider?.business_name}
-                        </span>
-                        <p className="line-clamp-3 text-sm leading-relaxed text-zinc-200">
-                          {s.description || 'Reserve a dedicated open time slot online.'}
-                        </p>
-                      </div>
-                      <Button asChild variant="mint" className="w-full">
-                        <Link href={`/providers/${s.provider?.slug ?? s.provider_id}?service=${s.id}`}>
-                          Select Slot
-                          <ArrowRight className="h-4 w-4" />
-                        </Link>
-                      </Button>
-                    </div>
-                  }
-                />
-              ))}
-            </div>
+            <ExpandableBookingList items={serviceCards} layout="grid" />
           )}
         </TabsContent>
       </Tabs>
 
       {/* Compact container-mode ScrollExpand for business onboarding */}
-      <div className="h-[320px] overflow-hidden rounded-3xl border border-border bg-[#09090D] shadow-calm">
+      <div className="h-[320px] overflow-hidden rounded-3xl border border-border bg-[#1C050D] shadow-calm">
         <ScrollExpand
           src="/images/queueless-about-stage.svg"
           alt="QueueLess provider calendar stage"

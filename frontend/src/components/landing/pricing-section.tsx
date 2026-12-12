@@ -43,8 +43,11 @@ const PLANS = [
 
 export function PricingSection() {
   return (
-    <section id="pricing" className="bg-background py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
+    <section
+      id="pricing"
+      className="bg-background min-h-[100dvh] flex flex-col justify-center pt-20 pb-12 snap-start"
+    >
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 space-y-9">
         {/* Top Trust Strip & Centered Heading (00:06) */}
         <div className="text-center space-y-4">
           <div className="inline-flex items-center gap-2.5">

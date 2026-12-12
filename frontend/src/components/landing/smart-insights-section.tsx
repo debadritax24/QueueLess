@@ -6,8 +6,11 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Eye, Sparkles } from 'l
 
 export function SmartInsightsSection() {
   return (
-    <section className="bg-background py-16 sm:py-24 border-t border-border/60">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <section
+      id="insights"
+      className="bg-background min-h-[100dvh] flex flex-col justify-center pt-20 pb-12 border-t border-border/60 snap-start"
+    >
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Left Copy Column (00:03) */}
           <div className="lg:col-span-6 space-y-6">
@@ -54,7 +57,7 @@ export function SmartInsightsSection() {
           {/* Right Smartphone Mockup Card (00:03) */}
           <div className="lg:col-span-6">
             <div className="rounded-3xl border border-border bg-surface-warm pt-10 px-6 sm:px-12 overflow-hidden">
-              <div className="mx-auto max-w-[300px] rounded-t-[38px] border-[7px] border-[#1A1A1E] dark:border-[#2E2E36] border-b-0 bg-card px-5 pt-5 pb-7 shadow-elevated">
+              <div className="mx-auto max-w-[300px] rounded-t-[38px] border-[7px] border-[#380E1C] dark:border-[#462531] border-b-0 bg-card px-5 pt-5 pb-7 shadow-elevated">
                 {/* Speaker pill */}
                 <div className="mx-auto mb-5 h-1 w-12 rounded-full bg-border" />
 
@@ -63,18 +66,18 @@ export function SmartInsightsSection() {
                   <p className="text-2xl font-semibold tracking-tight text-foreground">
                     142 Slots
                   </p>
-                  <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                  <p className="text-[11px] font-medium text-[#850E35] dark:text-[#EE6983]">
                     +18.4% this month
                   </p>
                 </div>
 
-                {/* Green upward line chart matching video */}
+                {/* Rose-wine upward line chart matching palette */}
                 <div className="my-4 h-24 w-full">
                   <svg viewBox="0 0 240 90" className="h-full w-full overflow-visible" fill="none">
                     <defs>
                       <linearGradient id="qlChartFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#10B981" stopOpacity="0.22" />
-                        <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+                        <stop offset="0%" stopColor="#EE6983" stopOpacity="0.32" />
+                        <stop offset="100%" stopColor="#FFC4C4" stopOpacity="0" />
                       </linearGradient>
                     </defs>
                     <path
@@ -83,8 +86,8 @@ export function SmartInsightsSection() {
                     />
                     <path
                       d="M4 72 C 35 70, 52 58, 78 54 C 108 50, 125 60, 154 44 C 180 30, 206 18, 236 10"
-                      stroke="#10B981"
-                      strokeWidth="2.2"
+                      stroke="#EE6983"
+                      strokeWidth="2.4"
                       strokeLinecap="round"
                     />
                   </svg>
@@ -94,7 +97,7 @@ export function SmartInsightsSection() {
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="rounded-xl border border-border bg-surface-subtle p-2.5">
                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#850E35]/15 text-[#850E35] dark:bg-[#EE6983]/20 dark:text-[#EE6983]">
                         <ArrowUpRight className="h-2.5 w-2.5" />
                       </span>
                       Confirmed
@@ -104,7 +107,7 @@ export function SmartInsightsSection() {
 
                   <div className="rounded-xl border border-border bg-surface-subtle p-2.5">
                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">
+                      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#FFC4C4]/60 text-[#850E35] dark:bg-[#850E35]/40 dark:text-[#FFC4C4]">
                         <ArrowDownRight className="h-2.5 w-2.5" />
                       </span>
                       Reopened

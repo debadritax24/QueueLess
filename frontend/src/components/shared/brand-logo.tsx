@@ -29,8 +29,8 @@ export function BrandLogo({
           'flex items-center justify-center rounded-full transition-colors',
           boxSize,
           inverted
-            ? 'bg-white text-[#101014]'
-            : 'bg-foreground text-background'
+            ? 'bg-[#FFF5E4] text-[#850E35]'
+            : 'bg-primary text-primary-foreground'
         )}
         aria-hidden="true"
       >

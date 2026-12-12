@@ -9,7 +9,7 @@ const badgeStyles = cva(
       variant: {
         default: 'border-transparent bg-primary text-primary-foreground',
         secondary: 'border-border bg-secondary text-secondary-foreground',
-        sage: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-300',
+        sage: 'border-[#FFC4C4] bg-[#FFF5E4] text-[#850E35] dark:border-[#850E35]/60 dark:bg-[#850E35]/25 dark:text-[#FFC4C4]',
         outline: 'border-border bg-card text-foreground/85',
         success:
           'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300',

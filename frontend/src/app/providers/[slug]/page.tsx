@@ -1,12 +1,16 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Calendar, Clock, Flag, Globe, MapPin, Phone } from 'lucide-react';
+import { Calendar, Flag, Globe, MapPin, Phone } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppointmentCalendar } from '@/components/appointment-calendar';
 import { useAuth } from '@/components/auth-provider';
+import {
+  ExpandableBookingList,
+  type ExpandableBookingItem,
+} from '@/components/expandable-card-demo-standard';
 import { EmptyState, ErrorBanner } from '@/components/state-panels';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,8 +55,13 @@ export default function ProviderBookingPage() {
   const [loadingPage, setLoadingPage] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
 
+  const queryDateParam = searchParams.get('date');
+  const validQueryDate =
+    queryDateParam && /^\d{4}-\d{2}-\d{2}$/.test(queryDateParam) ? queryDateParam : null;
+  const preselectedSlotRef = useRef<string | null>(searchParams.get('slot'));
+
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState<string>(todayDateIso());
+  const [selectedDate, setSelectedDate] = useState<string>(validQueryDate ?? todayDateIso());
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [slotsError, setSlotsError] = useState<string | null>(null);
@@ -148,8 +157,7 @@ export default function ProviderBookingPage() {
       const demoTimes = mockMatch?.sample_slots ?? ['09:30', '11:00', '14:30', '16:00'];
       const durationMins =
         services.find((s) => s.id === selectedServiceId)?.duration_minutes ?? 30;
-      setSlots(
-        demoTimes.map((t) => {
+      const mappedDemoSlots = demoTimes.map((t) => {
           const [hh, mm] = t.split(':').map(Number);
           const total = (hh ?? 9) * 60 + (mm ?? 0) + durationMins;
           const endHh = String(Math.floor(total / 60) % 24).padStart(2, '0');
@@ -161,8 +169,13 @@ export default function ProviderBookingPage() {
             local_start: t,
             local_end: localEnd,
           };
-        })
-      );
+        });
+      setSlots(mappedDemoSlots);
+      if (preselectedSlotRef.current) {
+        const match = mappedDemoSlots.find((s) => s.local_start === preselectedSlotRef.current);
+        if (match) setSelectedSlot(match);
+        preselectedSlotRef.current = null;
+      }
       return;
     }
 
@@ -174,6 +187,11 @@ export default function ProviderBookingPage() {
         `/providers/${provider.id}/slots?serviceId=${selectedServiceId}&date=${selectedDate}`
       );
       setSlots(res.data.slots);
+      if (preselectedSlotRef.current) {
+        const match = res.data.slots.find((s) => s.local_start === preselectedSlotRef.current);
+        if (match) setSelectedSlot(match);
+        preselectedSlotRef.current = null;
+      }
     } catch (err) {
       setSlotsError(err instanceof Error ? err.message : 'Could not fetch available slots');
       setSlots([]);
@@ -190,6 +208,42 @@ export default function ProviderBookingPage() {
     () => services.find((s) => s.id === selectedServiceId) ?? null,
     [services, selectedServiceId]
   );
+
+  const expandableServiceItems = useMemo<ExpandableBookingItem[]>(() => {
+    if (!provider) return [];
+    const initials =
+      provider.business_name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase() ?? '')
+        .join('') || 'QL';
+    const mockMatch = MOCK_FEATURED_PROVIDERS.find(
+      (m) => m.id === provider.id || m.slug === provider.slug
+    );
+    return services.map((svc) => ({
+      id: svc.id,
+      kind: 'service',
+      title: svc.name,
+      subtitle: `${provider.business_name}${provider.city ? ` • ${provider.city}` : ''}`,
+      categoryLabel: svc.category,
+      description:
+        svc.description ||
+        'Select this service to inspect real-time available IST slots and book conflict-free.',
+      priceLabel: formatCurrency(svc.price_cents, svc.currency),
+      durationLabel: `${svc.duration_minutes} mins${
+        svc.buffer_minutes ? ` (+${svc.buffer_minutes}m buffer)` : ''
+      }`,
+      cityLabel: provider.city || 'India',
+      timezoneLabel: provider.timezone,
+      initials,
+      href: `/providers/${provider.slug}?service=${svc.id}`,
+      providerId: provider.id,
+      serviceId: svc.id,
+      providerSlug: provider.slug,
+      sampleSlots: mockMatch?.sample_slots,
+    }));
+  }, [provider, services]);
 
   const handleBook = async () => {
     if (!provider || !selectedService || !selectedSlot) return;
@@ -286,7 +340,7 @@ export default function ProviderBookingPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-8">
       {isDemoPreview && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200">
+        <div className="rounded-xl border border-[#FFC4C4] bg-[#FFF5E4] px-4 py-3 text-xs text-[#850E35] dark:border-[#850E35]/70 dark:bg-[#850E35]/20 dark:text-[#FFC4C4]">
           <strong>Demo showcase preview:</strong> You are viewing sample provider data. Start the
           Express backend &amp; Supabase project to enable live reservations.
         </div>
@@ -338,46 +392,37 @@ export default function ProviderBookingPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
           <div className="space-y-3">
-            <h2 className="text-xl font-semibold text-foreground">1. Select a Service</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xl font-semibold text-foreground">1. Select a Service</h2>
+              <span className="text-xs text-muted-foreground">
+                Click any card to view details &amp; select
+              </span>
+            </div>
             {services.length === 0 ? (
               <EmptyState
                 title="No active services"
                 description="This provider has not published bookable services yet."
               />
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {services.map((svc) => {
-                  const active = svc.id === selectedServiceId;
-                  return (
-                    <button
-                      key={svc.id}
-                      type="button"
-                      onClick={() => setSelectedServiceId(svc.id)}
-                      className={`rounded-2xl border p-4 text-left transition-all ${
-                        active
-                          ? 'border-accent bg-accent/10 ring-1 ring-accent'
-                          : 'border-border bg-card hover:border-accent/50 hover:bg-surface-subtle'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-semibold text-foreground">{svc.name}</span>
-                        <span className="text-sm font-semibold text-accent">
-                          {formatCurrency(svc.price_cents, svc.currency)}
-                        </span>
-                      </div>
-                      {svc.description && (
-                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                          {svc.description}
-                        </p>
-                      )}
-                      <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-                        <Clock className="h-3.5 w-3.5 text-accent" />
-                        <span>{svc.duration_minutes} mins</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              <ExpandableBookingList
+                items={expandableServiceItems}
+                layout="list"
+                selectedId={selectedServiceId}
+                onSelectServiceInPlace={(svcId, slotLocalStart) => {
+                  setSelectedServiceId(svcId);
+                  if (slotLocalStart) {
+                    const today = todayDateIso();
+                    if (selectedDate !== today) {
+                      preselectedSlotRef.current = slotLocalStart;
+                      setSelectedDate(today);
+                    } else {
+                      const match = slots.find((s) => s.local_start === slotLocalStart);
+                      if (match) setSelectedSlot(match);
+                      else preselectedSlotRef.current = slotLocalStart;
+                    }
+                  }
+                }}
+              />
             )}
           </div>
 
@@ -459,11 +504,11 @@ export default function ProviderBookingPage() {
               )}
 
               {selectedSlot ? (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-900/60 dark:bg-emerald-950/40">
-                  <div className="font-medium text-emerald-800 dark:text-emerald-200">
+                <div className="rounded-xl border border-[#FFC4C4] bg-[#FFF5E4] p-3 text-sm dark:border-[#850E35]/70 dark:bg-[#850E35]/25">
+                  <div className="font-medium text-[#850E35] dark:text-[#FFF5E4]">
                     {selectedDate} • {selectedSlot.local_start}
                   </div>
-                  <div className="text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                  <div className="text-xs text-[#850E35]/80 dark:text-[#FFC4C4]">
                     {provider.timezone}
                   </div>
                 </div>

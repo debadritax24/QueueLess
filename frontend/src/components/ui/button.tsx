@@ -9,13 +9,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm',
-        mint: 'bg-accent text-accent-foreground hover:opacity-90 shadow-sm',
+        mint: 'bg-[#EE6983] text-[#16090E] font-semibold hover:bg-[#E55470] shadow-sm',
         destructive: 'bg-rose-600 text-white hover:bg-rose-700',
         outline:
           'border border-border bg-card text-foreground hover:bg-secondary hover:border-input',
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border',
-        sage: 'border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950/80',
+        sage: 'border border-[#FFC4C4] bg-[#FFF5E4] text-[#850E35] hover:bg-[#FFC4C4]/45 dark:border-[#850E35]/70 dark:bg-[#850E35]/25 dark:text-[#FFC4C4] dark:hover:bg-[#850E35]/40',
         ghost: 'text-muted-foreground hover:bg-secondary hover:text-foreground',
         link: 'text-accent underline-offset-4 hover:underline',
       },

@@ -29,16 +29,19 @@ function PartnerIcon({ kind }: { kind: (typeof PARTNER_LOGOS)[number]['icon'] })
 
 export function FeatureTrioSection() {
   return (
-    <section id="features" className="bg-background py-16 sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <section
+      id="features"
+      className="bg-background min-h-[100dvh] flex flex-col justify-center pt-20 pb-12 snap-start"
+    >
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Trusted Companies Strip (00:01) */}
-        <div className="pb-20 sm:pb-24 text-center space-y-6">
+        <div className="pb-10 sm:pb-12 text-center space-y-4">
           <div className="space-y-2">
             <div className="flex items-center justify-center gap-1" aria-label="5 out of 5 stars">
               {Array.from({ length: 5 }).map((_, i) => (
                 <Star
                   key={i}
-                  className="h-3.5 w-3.5 fill-[#2563EB] text-[#2563EB] dark:fill-[#3B82F6] dark:text-[#3B82F6]"
+                  className="h-3.5 w-3.5 fill-[#EE6983] text-[#EE6983] dark:fill-[#EE6983] dark:text-[#EE6983]"
                 />
               ))}
             </div>
@@ -62,18 +65,18 @@ export function FeatureTrioSection() {
         </div>
 
         {/* Section Heading (00:02) */}
-        <div className="mx-auto max-w-2xl text-center mb-14 sm:mb-16">
-          <h2 className="type-section-heading sm:text-[3rem]">
+        <div className="mx-auto max-w-2xl text-center mb-8 sm:mb-10">
+          <h2 className="type-section-heading sm:text-[2.75rem]">
             The new standard
             <span className="block italic">for modern scheduling</span>
           </h2>
         </div>
 
         {/* Three Feature Cards (00:02) */}
-        <div className="grid gap-7 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-3">
           {/* Card 1: Comparison Table */}
-          <div className="flex flex-col space-y-5">
-            <div className="rounded-2xl border border-border bg-surface-subtle p-5 h-[228px] flex flex-col justify-center">
+          <div className="flex flex-col space-y-4">
+            <div className="rounded-2xl border border-border bg-surface-subtle p-4 h-[196px] flex flex-col justify-center">
               <div className="grid grid-cols-12 pb-2.5 px-3 text-[11px] font-medium text-muted-foreground">
                 <span className="col-span-5" />
                 <span className="col-span-4 text-center">Speed</span>
@@ -83,11 +86,11 @@ export function FeatureTrioSection() {
               <div className="space-y-2 text-xs">
                 <div className="grid grid-cols-12 items-center rounded-xl border border-border bg-card px-3 py-2.5 shadow-sm">
                   <span className="col-span-5 inline-flex items-center gap-2 font-semibold text-foreground">
-                    <span className="h-2 w-2 rounded-full bg-foreground" />
+                    <span className="h-2 w-2 rounded-full bg-[#850E35] dark:bg-[#EE6983]" />
                     QueueLess
                   </span>
                   <span className="col-span-4 text-center font-medium text-foreground">Instant</span>
-                  <span className="col-span-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                  <span className="col-span-3 text-right font-semibold text-[#850E35] dark:text-[#FFC4C4]">
                     ₹0
                   </span>
                 </div>
@@ -124,18 +127,18 @@ export function FeatureTrioSection() {
           </div>
 
           {/* Card 2: Utilization / Savings Bar Chart */}
-          <div className="flex flex-col space-y-5">
-            <div className="rounded-2xl border border-border bg-surface-subtle p-5 h-[228px] flex flex-col justify-between">
+          <div className="flex flex-col space-y-4">
+            <div className="rounded-2xl border border-border bg-surface-subtle p-4 h-[196px] flex flex-col justify-between">
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground">On-Time Utilization</p>
-                <p className="mt-1 text-3xl font-semibold tracking-tight text-[#2563EB] dark:text-[#60A5FA]">
+                <p className="mt-1 text-3xl font-semibold tracking-tight text-[#850E35] dark:text-[#EE6983]">
                   99.4%
                 </p>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-end gap-2.5 h-20 pt-2">
-                  <div className="flex-1 rounded-t-md bg-[#2563EB] dark:bg-[#3B82F6] h-full" />
+                  <div className="flex-1 rounded-t-md bg-gradient-to-t from-[#850E35] to-[#EE6983] h-full" />
                   <div className="flex-1 rounded-t-md bg-border h-5" />
                   <div className="flex-1 rounded-t-md bg-border h-6" />
                   <div className="flex-1 rounded-t-md bg-border h-4" />
@@ -165,14 +168,14 @@ export function FeatureTrioSection() {
           </div>
 
           {/* Card 3: Developer / Slot Engine Code Snippet */}
-          <div className="flex flex-col space-y-5">
-            <div className="rounded-2xl border border-border bg-surface-subtle p-5 h-[228px] flex items-center">
+          <div className="flex flex-col space-y-4">
+            <div className="rounded-2xl border border-border bg-surface-subtle p-4 h-[196px] flex items-center">
               <pre className="w-full overflow-hidden font-mono text-[11.5px] leading-6 text-muted-foreground">
                 <code>
                   <span className="text-foreground/50">--- slot_engine {'{'}</span>
                   {'\n'}
                   {'  '}
-                  <span className="text-[#2563EB] dark:text-[#60A5FA]">&apos;weekly-working-hours&apos;</span>
+                  <span className="text-[#850E35] dark:text-[#EE6983]">&apos;weekly-working-hours&apos;</span>
                   {'\n'}
                   {'  '}
                   <span className="text-foreground/80">&apos;holiday-overrides&apos;</span>
@@ -181,7 +184,7 @@ export function FeatureTrioSection() {
                   <span className="text-foreground/80">&apos;cleanup-buffer-mins&apos;</span>
                   {'\n'}
                   {'  '}
-                  <span className="text-[#2563EB] dark:text-[#60A5FA]">&apos;btree-gist-exclusion&apos;</span>
+                  <span className="text-[#850E35] dark:text-[#EE6983]">&apos;btree-gist-exclusion&apos;</span>
                   {'\n'}
                   {'  '}
                   <span className="text-foreground/80">&apos;ist-timezone-sync&apos;</span>

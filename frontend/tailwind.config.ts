@@ -46,9 +46,11 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        cobalt: {
-          DEFAULT: '#2563EB',
-          soft: '#EFF6FF',
+        berry: {
+          wine: '#850E35',
+          rose: '#EE6983',
+          blush: '#FFC4C4',
+          cream: '#FFF5E4',
         },
       },
       borderRadius: {
@@ -57,9 +59,9 @@ const config: Config = {
         sm: 'calc(var(--radius) - 4px)',
       },
       boxShadow: {
-        calm: '0 1px 2px rgba(10, 10, 14, 0.04), 0 12px 32px -12px rgba(10, 10, 14, 0.08)',
-        elevated: '0 8px 30px -10px rgba(10, 10, 14, 0.14)',
-        glow: '0 20px 50px -14px rgba(109, 40, 217, 0.25)',
+        calm: '0 1px 2px rgba(133, 14, 53, 0.05), 0 12px 32px -12px rgba(133, 14, 53, 0.1)',
+        elevated: '0 10px 34px -10px rgba(133, 14, 53, 0.18)',
+        glow: '0 20px 50px -14px rgba(238, 105, 131, 0.34)',
       },
       keyframes: {
         'fade-up': {

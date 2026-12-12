@@ -73,7 +73,7 @@ export function Navbar() {
         'z-50 transition-all duration-300',
         overDarkHero
           ? 'border-b border-transparent bg-transparent'
-          : 'border-b border-border/70 bg-white/85 dark:bg-[#09090B]/85 backdrop-blur-xl'
+          : 'border-b border-border/70 bg-[#FFF9F0]/85 dark:bg-[#16090E]/85 backdrop-blur-xl'
       )}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -242,7 +242,7 @@ export function Navbar() {
                 className={cn(
                   'inline-flex h-8 items-center justify-center rounded-full px-4 text-xs font-medium transition-all',
                   overDarkHero
-                    ? 'bg-white text-[#101014] hover:bg-white/90'
+                    ? 'bg-[#FFF5E4] text-[#850E35] hover:bg-[#FFC4C4]'
                     : 'border border-border bg-card text-foreground hover:bg-secondary'
                 )}
               >

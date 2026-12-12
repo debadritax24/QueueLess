@@ -31,8 +31,11 @@ export function FaqSection() {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   return (
-    <section id="faq" className="bg-background py-20 sm:py-28">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 space-y-12">
+    <section
+      id="faq"
+      className="bg-background min-h-[100dvh] flex flex-col justify-center pt-20 pb-12 border-t border-border/60 snap-start"
+    >
+      <div className="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="text-center space-y-2.5">
           <h2 className="type-section-heading">Frequently asked questions</h2>
           <p className="text-sm text-muted-foreground">

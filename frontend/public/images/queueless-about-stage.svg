@@ -1,22 +1,22 @@
 <svg width="1600" height="900" viewBox="0 0 1600 900" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1600" height="900" fill="#09090D"/>
+  <rect width="1600" height="900" fill="#1C050D"/>
   <rect width="1600" height="900" fill="url(#aboutGrad)"/>
-  <circle cx="1280" cy="740" r="360" fill="#D97706" fill-opacity="0.16"/>
-  <circle cx="320" cy="760" r="420" fill="#6D28D9" fill-opacity="0.22"/>
-  <g opacity="0.16" stroke="#FFFFFF" stroke-width="1.2">
+  <circle cx="1280" cy="740" r="360" fill="#EE6983" fill-opacity="0.22"/>
+  <circle cx="320" cy="760" r="420" fill="#850E35" fill-opacity="0.45"/>
+  <g opacity="0.18" stroke="#FFF5E4" stroke-width="1.2">
     <rect x="180" y="140" width="1240" height="620" rx="28"/>
     <line x1="180" y1="260" x2="1420" y2="260"/>
     <line x1="590" y1="260" x2="590" y2="760"/>
     <line x1="1005" y1="260" x2="1005" y2="760"/>
   </g>
-  <rect x="230" y="310" width="310" height="96" rx="16" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.16"/>
-  <rect x="645" y="420" width="310" height="96" rx="16" fill="#FFFFFF" fill-opacity="0.92"/>
-  <rect x="1060" y="530" width="310" height="96" rx="16" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.2"/>
+  <rect x="230" y="310" width="310" height="96" rx="16" fill="#FFF5E4" fill-opacity="0.08" stroke="#FFC4C4" stroke-opacity="0.22"/>
+  <rect x="645" y="420" width="310" height="96" rx="16" fill="#FFF5E4" fill-opacity="0.94"/>
+  <rect x="1060" y="530" width="310" height="96" rx="16" fill="#EE6983" fill-opacity="0.16" stroke="#FFC4C4" stroke-opacity="0.26"/>
   <defs>
     <linearGradient id="aboutGrad" x1="0" y1="0" x2="1600" y2="900" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#09090D"/>
-      <stop offset="0.55" stop-color="#141320"/>
-      <stop offset="1" stop-color="#09090D"/>
+      <stop stop-color="#1C050D"/>
+      <stop offset="0.55" stop-color="#330817"/>
+      <stop offset="1" stop-color="#16090E"/>
     </linearGradient>
   </defs>
 </svg>

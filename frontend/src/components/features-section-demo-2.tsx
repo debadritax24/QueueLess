@@ -73,8 +73,11 @@ export default function FeaturesSectionDemo() {
   ];
 
   return (
-    <section className="bg-background py-16 sm:py-24 border-t border-border/60">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
+    <section
+      id="capabilities"
+      className="bg-background min-h-[100dvh] flex flex-col justify-center pt-20 pb-12 border-t border-border/60 snap-start"
+    >
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="mx-auto max-w-2xl text-center space-y-3">
           <p className="type-label">Categories &amp; Capabilities</p>
           <h2 className="type-section-heading">
@@ -112,7 +115,7 @@ const Feature = ({
     <Link
       href={href}
       className={cn(
-        "flex flex-col py-10 relative group/feature border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "flex flex-col py-7 relative group/feature border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         index < 7 && "border-b",
         index % 2 === 0 ? "md:border-l md:border-r" : "md:border-r",
         index < 6 ? "md:border-b" : "md:border-b-0",
@@ -121,16 +124,16 @@ const Feature = ({
       )}
     >
       {index < 4 && (
-        <div className="opacity-0 group-hover/feature:opacity-100 transition duration-200 absolute inset-0 h-full w-full bg-gradient-to-t from-secondary/90 dark:from-neutral-800/80 to-transparent pointer-events-none" />
+        <div className="opacity-0 group-hover/feature:opacity-100 transition duration-200 absolute inset-0 h-full w-full bg-gradient-to-t from-[#FFC4C4]/35 dark:from-[#850E35]/30 to-transparent pointer-events-none" />
       )}
       {index >= 4 && (
-        <div className="opacity-0 group-hover/feature:opacity-100 transition duration-200 absolute inset-0 h-full w-full bg-gradient-to-b from-secondary/90 dark:from-neutral-800/80 to-transparent pointer-events-none" />
+        <div className="opacity-0 group-hover/feature:opacity-100 transition duration-200 absolute inset-0 h-full w-full bg-gradient-to-b from-[#FFC4C4]/35 dark:from-[#850E35]/30 to-transparent pointer-events-none" />
       )}
-      <div className="mb-4 relative z-10 px-8 text-muted-foreground group-hover/feature:text-foreground transition-colors">
+      <div className="mb-4 relative z-10 px-8 text-muted-foreground group-hover/feature:text-[#850E35] dark:group-hover/feature:text-[#EE6983] transition-colors">
         {icon}
       </div>
       <div className="text-base font-semibold mb-2 relative z-10 px-8">
-        <div className="absolute left-0 inset-y-0 h-6 group-hover/feature:h-8 w-1 rounded-tr-full rounded-br-full bg-border group-hover/feature:bg-[#2563EB] dark:group-hover/feature:bg-[#3B82F6] transition-all duration-200 origin-center" />
+        <div className="absolute left-0 inset-y-0 h-6 group-hover/feature:h-8 w-1 rounded-tr-full rounded-br-full bg-border group-hover/feature:bg-[#850E35] dark:group-hover/feature:bg-[#EE6983] transition-all duration-200 origin-center" />
         <span className="group-hover/feature:translate-x-2 transition duration-200 inline-block text-foreground">
           {title}
         </span>

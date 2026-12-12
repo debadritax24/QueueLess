@@ -54,8 +54,11 @@ export function BlogAndCtaSection() {
   return (
     <div className="bg-background">
       {/* Blog Section (00:08 - 00:09) */}
-      <section id="blog" className="py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
+      <section
+        id="blog"
+        className="min-h-[100dvh] flex flex-col justify-center pt-20 pb-12 border-t border-border/60 snap-start"
+      >
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2">
               <h2 className="type-section-heading">Latest from our blog</h2>
@@ -91,7 +94,7 @@ export function BlogAndCtaSection() {
 
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-[11px]">
-                    <span className="font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                    <span className="font-semibold text-[#850E35] dark:text-[#EE6983]">
                       {post.category}
                     </span>
                     <span className="text-muted-foreground">{post.date}</span>
@@ -109,8 +112,11 @@ export function BlogAndCtaSection() {
         </div>
       </section>
 
-      {/* Bottom Call-to-Action (00:09 - 00:10) */}
-      <section className="py-20 sm:py-28 text-center">
+      {/* Bottom Call-to-Action paired with Footer as final closing slide (00:09 - 00:10) */}
+      <section
+        id="get-started"
+        className="min-h-[54dvh] flex flex-col justify-center pt-20 pb-12 text-center border-t border-border/60 snap-start"
+      >
         <div className="mx-auto max-w-2xl px-4 sm:px-6 space-y-7">
           <h2 className="font-serif text-4xl sm:text-5xl font-normal tracking-[-0.025em] leading-[1.08] text-foreground">
             Start your queue-free journey today
@@ -129,7 +135,7 @@ export function BlogAndCtaSection() {
           {activeArticle && (
             <>
               <DialogHeader>
-                <div className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] mb-1">
+                <div className="text-xs font-semibold text-[#850E35] dark:text-[#EE6983] mb-1">
                   {activeArticle.category} &middot; {activeArticle.date} &middot;{' '}
                   {activeArticle.readTime}
                 </div>

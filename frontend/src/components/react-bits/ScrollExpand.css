@@ -54,9 +54,9 @@
   pointer-events: none;
   background: linear-gradient(
     to top,
-    rgba(9, 9, 13, 0.82),
-    rgba(9, 9, 13, 0.25) 45%,
-    rgba(9, 9, 13, 0.45)
+    rgba(28, 5, 13, 0.85),
+    rgba(133, 14, 53, 0.3) 45%,
+    rgba(28, 5, 13, 0.48)
   );
   opacity: 0;
 }

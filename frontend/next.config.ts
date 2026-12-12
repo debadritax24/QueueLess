@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 import type { NextConfig } from 'next';
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
 function loadRootPublicEnv(): Record<string, string> {
   const rootEnvPath = path.resolve(__dirname, '../.env');
@@ -35,9 +36,11 @@ function loadRootPublicEnv(): Record<string, string> {
   };
 }
 
-const nextConfig: NextConfig = {
-  reactStrictMode: true,
-  env: loadRootPublicEnv(),
-};
-
-export default nextConfig;
+export default function nextConfig(phase: string): NextConfig {
+  return {
+    // Isolate dev artifacts from production builds so `next build` never corrupts a running `next dev` server.
+    distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
+    reactStrictMode: true,
+    env: loadRootPublicEnv(),
+  };
+}

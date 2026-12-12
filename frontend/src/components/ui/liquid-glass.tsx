@@ -153,7 +153,7 @@ export function LiquidGlass({
             : "bg-white/70 dark:bg-neutral-900/60"),
         mode === "opaque" &&
           (surface === "dark"
-            ? "bg-[#16161D] border border-white/20"
+            ? "bg-[#240B14] border border-[#FFC4C4]/25"
             : "bg-white dark:bg-neutral-900"),
         className,
       )}

@@ -29,7 +29,10 @@ export function HeroSection() {
   };
 
   return (
-    <section className="relative isolate overflow-hidden hero-aurora-bg pt-32 pb-24 sm:pt-40 sm:pb-32 text-white">
+    <section
+      id="hero"
+      className="relative isolate flex min-h-[100dvh] flex-col justify-center overflow-hidden hero-aurora-bg pt-24 pb-14 sm:pt-28 sm:pb-16 text-white snap-start"
+    >
       {/* Subtle architectural grid lines & 4 corner white square intersection dots */}
       <div
         aria-hidden="true"
@@ -63,7 +66,7 @@ export function HeroSection() {
                 className={GLASS_SHADOW}
                 contentClassName="flex items-center gap-2 py-1.5 pr-3.5 pl-1.5 text-xs sm:text-[13px]"
               >
-                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#101014]">
+                <span className="rounded-full bg-[#FFF5E4] px-2 py-0.5 text-[11px] font-semibold text-[#850E35]">
                   New
                 </span>
                 <span className="text-white/90">Free instant IST slot booking</span>
@@ -111,7 +114,7 @@ export function HeroSection() {
               <motion.button
                 {...interaction}
                 type="submit"
-                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-white px-5 text-xs sm:text-sm font-medium text-[#101014] shadow-sm transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#FFF5E4] px-5 text-xs sm:text-sm font-semibold text-[#850E35] shadow-sm transition-colors hover:bg-[#FFC4C4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
               >
                 Get Started
               </motion.button>

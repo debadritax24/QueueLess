@@ -93,10 +93,10 @@
   inset: 0;
   background: radial-gradient(
     circle farthest-side at var(--fc-gx, 50%) var(--fc-gy, 50%),
-    rgba(147, 197, 253, var(--fc-glare)) 0%,
-    rgba(147, 197, 253, calc(var(--fc-glare) * 0.65)) 16%,
-    rgba(255, 255, 255, calc(var(--fc-glare) * 0.3)) 36%,
-    rgba(255, 255, 255, 0) 100%
+    rgba(255, 196, 196, var(--fc-glare)) 0%,
+    rgba(238, 105, 131, calc(var(--fc-glare) * 0.55)) 16%,
+    rgba(255, 245, 228, calc(var(--fc-glare) * 0.35)) 36%,
+    rgba(255, 245, 228, 0) 100%
   );
   opacity: var(--fc-sheen, 0);
   pointer-events: none;

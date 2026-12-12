@@ -6,50 +6,50 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;             /* #FFFFFF */
-    --foreground: 240 10% 7%;            /* #101014 */
-    --surface-subtle: 40 20% 98%;        /* #FAF9F7 */
-    --surface-warm: 40 21% 95%;          /* #F5F4EF */
-    --surface-elevated: 0 0% 100%;       /* #FFFFFF */
-    --card: 0 0% 100%;                   /* #FFFFFF */
-    --card-foreground: 240 10% 7%;
-    --primary: 240 10% 7%;               /* #101014 */
-    --primary-foreground: 0 0% 100%;     /* #FFFFFF */
-    --secondary: 40 16% 95%;             /* #F4F3EF */
-    --secondary-foreground: 240 8% 15%;
-    --muted: 40 14% 95%;                 /* #F4F3EF */
-    --muted-foreground: 240 5% 43%;      /* #686872 */
-    --accent: 221 83% 53%;               /* #2563EB */
+    --background: 38 100% 97%;             /* #FFF9F0 — airy porcelain cream from #FFF5E4 */
+    --foreground: 340 58% 14%;             /* #380E1C — deep wine-ink */
+    --surface-subtle: 38 100% 95%;         /* #FFF5E4 — exact cream swatch */
+    --surface-warm: 0 100% 95%;            /* #FFE8E8 — soft tint of #FFC4C4 & #FFF5E4 */
+    --surface-elevated: 0 0% 100%;         /* #FFFFFF */
+    --card: 0 0% 100%;                     /* #FFFFFF */
+    --card-foreground: 340 58% 14%;
+    --primary: 340 81% 29%;                /* #850E35 — deep burgundy wine swatch */
+    --primary-foreground: 38 100% 95%;     /* #FFF5E4 */
+    --secondary: 0 100% 92%;               /* #FFD8D8 — soft #FFC4C4 blush */
+    --secondary-foreground: 340 81% 25%;   /* #730B2D */
+    --muted: 38 72% 93%;                   /* #FBF0DF */
+    --muted-foreground: 342 26% 39%;       /* #7E4A59 */
+    --accent: 348 80% 60%;                 /* #E84E6D / #EE6983 rose accent */
     --accent-foreground: 0 0% 100%;
     --destructive: 0 72% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 40 10% 89%;                /* #E6E4DD */
-    --input: 40 10% 86%;                 /* #DDDAD1 */
-    --ring: 221 83% 53%;                 /* #2563EB */
+    --border: 354 68% 89%;                 /* #F7CED3 */
+    --input: 354 60% 84%;                  /* #F0BCC3 */
+    --ring: 340 81% 29%;                   /* #850E35 */
     --radius: 0.75rem;
   }
 
   .dark {
-    --background: 240 10% 4%;            /* #09090B */
-    --foreground: 0 0% 96%;              /* #F5F5F7 */
-    --surface-subtle: 240 8% 7%;         /* #101014 */
-    --surface-warm: 240 7% 8%;           /* #131318 */
-    --surface-elevated: 240 7% 11%;      /* #1A1A21 */
-    --card: 240 8% 8%;                   /* #131318 */
-    --card-foreground: 0 0% 96%;
-    --primary: 0 0% 98%;                 /* #FAFAFA */
-    --primary-foreground: 240 10% 6%;    /* #0E0E12 */
-    --secondary: 240 6% 14%;             /* #212128 */
-    --secondary-foreground: 0 0% 95%;
-    --muted: 240 6% 14%;                 /* #212128 */
-    --muted-foreground: 240 5% 63%;      /* #9B9BA6 */
-    --accent: 217 91% 60%;               /* #3B82F6 */
-    --accent-foreground: 0 0% 100%;
+    --background: 340 42% 6%;              /* #16090E — obsidian burgundy */
+    --foreground: 38 100% 95%;             /* #FFF5E4 — exact cream swatch */
+    --surface-subtle: 340 36% 9%;          /* #1F0E15 */
+    --surface-warm: 340 34% 11%;           /* #26121A */
+    --surface-elevated: 340 30% 14%;       /* #2E1721 */
+    --card: 340 36% 9%;                    /* #1F0E15 */
+    --card-foreground: 38 100% 95%;        /* #FFF5E4 */
+    --primary: 38 100% 95%;                /* #FFF5E4 — warm cream CTA on dark */
+    --primary-foreground: 340 81% 29%;     /* #850E35 — burgundy ink on cream */
+    --secondary: 342 32% 16%;              /* #361B25 */
+    --secondary-foreground: 0 100% 91%;    /* #FFD1D1 */
+    --muted: 342 28% 15%;                  /* #311A22 */
+    --muted-foreground: 352 44% 76%;       /* #DDA8B2 */
+    --accent: 348 80% 67%;                 /* #EE6983 — exact rose swatch */
+    --accent-foreground: 340 45% 8%;
     --destructive: 0 68% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 240 6% 17%;                /* #292932 */
-    --input: 240 6% 21%;                 /* #32323D */
-    --ring: 217 91% 60%;
+    --border: 342 30% 21%;                 /* #462531 */
+    --input: 342 28% 26%;                  /* #552E3C */
+    --ring: 348 80% 67%;                   /* #EE6983 */
   }
 
   html {
@@ -57,12 +57,23 @@
     scroll-padding-top: 4.5rem;
   }
 
+  html.landing-snap-deck {
+    scroll-padding-top: 0;
+    scroll-snap-type: y proximity;
+  }
+
+  @media (min-width: 768px) {
+    html.landing-snap-deck {
+      scroll-snap-type: y mandatory;
+    }
+  }
+
   * {
     @apply border-border;
   }
 
   body {
-    @apply bg-background text-foreground antialiased transition-colors duration-200 selection:bg-blue-500/20 selection:text-foreground;
+    @apply bg-background text-foreground antialiased transition-colors duration-200 selection:bg-[#FFC4C4]/60 selection:text-[#850E35] dark:selection:bg-[#EE6983]/30 dark:selection:text-[#FFF5E4];
   }
 
   select option {
@@ -110,35 +121,37 @@
   }
 
   .type-label {
-    @apply font-sans text-xs font-semibold uppercase tracking-[0.12em] text-accent;
+    @apply font-sans text-xs font-semibold uppercase tracking-[0.12em] text-[#850E35] dark:text-[#EE6983];
   }
 
   .type-meta {
     @apply font-sans text-xs text-muted-foreground;
   }
 
+  /* Salmverse palette gradient: #850E35 -> #EE6983 -> #FFC4C4 -> #FFF5E4 */
   .hero-aurora-bg {
-    background-color: #09090d;
+    background-color: #1c050d;
     background-image:
-      radial-gradient(ellipse 68% 54% at 18% 88%, rgba(126, 34, 206, 0.42), transparent 65%),
-      radial-gradient(ellipse 62% 52% at 50% 82%, rgba(190, 24, 93, 0.34), transparent 62%),
-      radial-gradient(ellipse 62% 55% at 84% 88%, rgba(217, 119, 6, 0.38), transparent 65%),
-      radial-gradient(ellipse 85% 60% at 50% 0%, rgba(30, 27, 75, 0.35), transparent 70%);
+      radial-gradient(ellipse 75% 60% at 15% 88%, rgba(133, 14, 53, 0.88), transparent 68%),
+      radial-gradient(ellipse 68% 58% at 50% 85%, rgba(238, 105, 131, 0.48), transparent 65%),
+      radial-gradient(ellipse 62% 52% at 86% 88%, rgba(255, 196, 196, 0.36), transparent 66%),
+      radial-gradient(ellipse 46% 36% at 92% 72%, rgba(255, 245, 228, 0.22), transparent 62%),
+      radial-gradient(ellipse 85% 58% at 50% 0%, rgba(133, 14, 53, 0.38), transparent 72%);
   }
 
   .footer-aurora-bg {
     background:
-      radial-gradient(ellipse 46% 68% at 16% 62%, rgba(196, 181, 253, 0.36), transparent 68%),
-      radial-gradient(ellipse 46% 68% at 50% 62%, rgba(251, 207, 232, 0.35), transparent 68%),
-      radial-gradient(ellipse 46% 68% at 84% 62%, rgba(253, 212, 179, 0.38), transparent 68%),
-      hsl(var(--surface-subtle));
+      radial-gradient(ellipse 52% 74% at 14% 72%, rgba(133, 14, 53, 0.14), transparent 68%),
+      radial-gradient(ellipse 52% 72% at 50% 65%, rgba(238, 105, 131, 0.22), transparent 68%),
+      radial-gradient(ellipse 52% 74% at 86% 62%, rgba(255, 196, 196, 0.45), transparent 70%),
+      #FFF5E4;
   }
 
   .dark .footer-aurora-bg {
     background:
-      radial-gradient(ellipse 46% 68% at 16% 62%, rgba(109, 40, 217, 0.16), transparent 68%),
-      radial-gradient(ellipse 46% 68% at 50% 62%, rgba(190, 24, 93, 0.14), transparent 68%),
-      radial-gradient(ellipse 46% 68% at 84% 62%, rgba(180, 83, 9, 0.16), transparent 68%),
-      hsl(var(--surface-subtle));
+      radial-gradient(ellipse 52% 74% at 14% 72%, rgba(133, 14, 53, 0.42), transparent 68%),
+      radial-gradient(ellipse 52% 72% at 50% 65%, rgba(238, 105, 131, 0.2), transparent 68%),
+      radial-gradient(ellipse 52% 74% at 86% 62%, rgba(255, 196, 196, 0.12), transparent 70%),
+      #16090E;
   }
 }

@@ -53,8 +53,11 @@ export function TestimonialsCarouselSection() {
   const activeLeader = LEADERS[centerIdx];
 
   return (
-    <section className="bg-surface-warm py-20 sm:py-28 border-b border-border">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
+    <section
+      id="leaders"
+      className="bg-surface-warm min-h-[100dvh] flex flex-col justify-center pt-20 pb-12 border-b border-border snap-start"
+    >
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="text-center space-y-3">
           <h2 className="type-section-heading">Trusted by Local Leaders</h2>
           <p className="mx-auto max-w-xl text-sm text-muted-foreground">
@@ -63,7 +66,7 @@ export function TestimonialsCarouselSection() {
         </div>
 
         {/* Three Portrait Cards with center full-color spotlight & faded grayscale flanks (00:05) */}
-        <div className="grid gap-6 md:grid-cols-3 items-stretch">
+        <div className="mx-auto max-w-5xl grid gap-6 md:grid-cols-3 items-stretch">
           {visibleSlots.map(({ item, isCenter, idx }) => (
             <div
               key={item.id}

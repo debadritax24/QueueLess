@@ -28,18 +28,18 @@
     <rect x="52" y="54" width="160" height="14" rx="7" fill="#FFFFFF" fill-opacity="0.75"/>
     <rect x="52" y="84" width="240" height="10" rx="5" fill="#A1A1AA" fill-opacity="0.45"/>
     <rect x="52" y="128" width="436" height="64" rx="10" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.14"/>
-    <rect x="72" y="148" width="120" height="10" rx="5" fill="#3B82F6"/>
+    <rect x="72" y="148" width="120" height="10" rx="5" fill="#EE6983"/>
     <rect x="72" y="168" width="220" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.4"/>
     <rect x="52" y="210" width="436" height="64" rx="10" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.12"/>
-    <rect x="72" y="230" width="150" height="10" rx="5" fill="#10B981"/>
+    <rect x="72" y="230" width="150" height="10" rx="5" fill="#FFC4C4"/>
     <rect x="72" y="250" width="190" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.4"/>
   </g>
 
   <!-- Floating card / pass held in foreground -->
   <g transform="translate(150, 210) rotate(-14)">
     <rect x="12" y="18" width="290" height="184" rx="20" fill="#18181B" fill-opacity="0.2"/>
-    <rect x="0" y="0" width="290" height="184" rx="20" fill="#141418" stroke="#3F3F46" stroke-width="1.5"/>
-    <circle cx="44" cy="42" r="14" fill="#2563EB"/>
+    <rect x="0" y="0" width="290" height="184" rx="20" fill="#1C050D" stroke="#850E35" stroke-width="1.5"/>
+    <circle cx="44" cy="42" r="14" fill="#EE6983"/>
     <rect x="72" y="34" width="108" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.85"/>
     <rect x="28" y="106" width="180" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.65"/>
     <rect x="28" y="132" width="110" height="10" rx="5" fill="#A1A1AA" fill-opacity="0.6"/>

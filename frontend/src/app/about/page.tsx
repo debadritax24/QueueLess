@@ -25,7 +25,7 @@ export default function AboutPage() {
         useWindowScroll
       >
         <div className="mx-auto max-w-2xl space-y-4 text-white">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-300">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FFC4C4]">
             About QueueLess India
           </p>
           <h1 className="font-serif text-3xl font-normal tracking-[-0.02em] sm:text-5xl">
@@ -103,8 +103,8 @@ export default function AboutPage() {
               </div>
             }
             back={
-              <div className="flex h-full flex-col justify-between rounded-[20px] bg-[#111116] p-6 text-white">
-                <ul className="space-y-2 text-xs text-zinc-200 sm:text-sm">
+              <div className="flex h-full flex-col justify-between rounded-[20px] bg-[#850E35] p-6 text-[#FFF5E4]">
+                <ul className="space-y-2 text-xs text-[#FFF5E4]/90 sm:text-sm">
                   <li>✓ Zero overlapping double bookings at DB level</li>
                   <li>✓ Accept, reject, or auto-confirm incoming requests</li>
                   <li>✓ Admin verification &amp; moderation built in</li>
