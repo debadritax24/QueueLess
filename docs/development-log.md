@@ -138,3 +138,49 @@ This log tracks engineering progress, architectural trade-offs, challenges, and 
 - Executed `npm run db:push` against `db.otfwwucagpnciokvexkz.supabase.co`, applying `001_initial_schema.sql`, `002_rls_policies.sql`, and `003_atomic_rpcs.sql`.
 - Verified live creation of all 8 public tables (`activity_reports`, `appointment_status_history`, `appointments`, `profiles`, `provider_availability`, `provider_availability_exceptions`, `service_providers`, `services`) and all 3 atomic RPCs (`create_appointment_atomic`, `reschedule_appointment_atomic`, `transition_appointment_status_atomic`).
 - Re-verified `npm run typecheck`, `npm run lint`, `npm test` (`11/11` passing), and `npm run build` (`backend` + `frontend` `24/24` pages).
+
+---
+
+## Entry 8 — 2026-12-10: Unified Green-Box Landing Layout
+
+### Activities Completed
+- **Hero & `ScrollExpand` Flow Support:**
+  - Added `contentAlwaysVisible` prop and `.scroll-expand__overlay--flow` styling to `ScrollExpand.tsx` / `ScrollExpand.css` so hero content stays immediately visible, interactive, and dynamically height-measured on mobile and desktop viewports.
+  - Placed `HeroSection` (headline, search bar, CTAs, and Harbor Care Dental interactive slot preview) directly inside the expanding `<ScrollExpand />` green frame, eliminating the separate redundant `"One calm calendar."` band (`scroll-showcase-section.tsx` removed).
+- **Unified Forest-Green Landing Container (`src/app/page.tsx`):**
+  - Wrapped `HeroSection`, `CategoriesSection`, `FeaturedProvidersSection`, `HowItWorksSection`, `BenefitsSection`, and `ProviderCtaSection` inside one cohesive rounded `#193B2A` forest-green container (`max-w-[1440px] rounded-[28px]`) sitting over `#F7F8F6` and transitioning smoothly into the atmospheric CTA `Footer`.
+  - Updated section headings (`text-white`), sage eyebrow/subtext (`#DDE8DF`), and crisp white/sage `FlipCard` surfaces across all landing sections for clean contrast.
+- **Verification:** `npm run typecheck`, `npm run lint` (`0` warnings/errors), `npm run build` (`24/24` pages), and `next start` HTTP `200` smoke check on `/`, `/explore`, and `/about` all passed.
+
+---
+
+## Entry 9 — 2026-12-10: Dark Obsidian-Emerald Redesign, Scroll-Choreographed Landing Experience & Port Diagnostics
+
+### Activities Completed
+- **Theme Tokens & Primitives Overhaul:**
+  - Updated `frontend/src/app/globals.css` (`#060807` dark background, `#0D120F` obsidian cards, `#E5E8E6` high-contrast primary pills, `#34D399` emerald ring, `color-scheme: dark`, dark `<option>` styling, `.emerald-stage-bg` radial emerald gradient) and `frontend/tailwind.config.ts` (`Plus Jakarta Sans` typography, `emeraldGlow` shadows).
+  - Updated shared UI primitives (`button.tsx`, `card.tsx`, `input.tsx`, `badge.tsx`, `dropdown-menu.tsx`, `form-field.tsx`, `textarea.tsx`, `select.tsx`, `dialog.tsx`), layout/navigation (`navbar.tsx` with scroll-fading tagline & drawer menu, `floating-controls.tsx` quick-search modal & back-to-top controls, `footer.tsx` 4-column directory & monumental watermark), and `brand-logo.tsx`, `search-bar.tsx`, `FlipCard.css`.
+- **Full Landing Architecture (`src/components/landing/*` & `src/app/page.tsx`):**
+  - Built 6 cohesive interactive sections preserving all QueueLess booking/discovery links & fallback showcase behavior: `HeroSection` (emerald stage, `DiscoverySearchBar`, scroll-reactive laptop app preview with interactive slot selection, partner logos), `FeatureShowcaseSection` (sticky 2-column feature walkthrough + `FlipCard` decision card), `ArchitectureLayersSection` (3-layer isometric diagram), `EcosystemHubSection` (radial `Q` network hub + 8 flippable category tiles), `SocialProofSection` (interactive reviewer switcher + Featured Providers `FlipCard` grid), and `PricingFaqSection` (3 role/plan cards, FAQ accordion, closing `ScrollExpand` emerald workspace preview).
+  - Removed 5 superseded legacy landing component files (`categories-section.tsx`, `featured-providers-section.tsx`, `how-it-works-section.tsx`, `benefits-section.tsx`, `provider-cta-section.tsx`).
+- **Dark-Mode Consistency Across All App Routes:**
+  - Updated `login/page.tsx`, `register/page.tsx`, `explore/page.tsx`, `providers/[slug]/page.tsx`, `about/page.tsx`, `contact/page.tsx`, `privacy/page.tsx`, `terms/page.tsx`, `state-panels.tsx`, `status-badge.tsx`, `appointment-calendar.tsx`, `role-guard.tsx`, `provider-nav.tsx`, `admin-nav.tsx`, plus alert banners and native `<select>` elements in `dashboard/appointments`, `provider/*`, and `admin/*` pages.
+- **Verification & Port Conflict Findings:**
+  - Passed `npm run typecheck`, `npm run lint` (`0` warnings/errors), `npm test` (`11/11` Vitest tests), and `npm run build` (`24/24` Next.js static/dynamic routes).
+  - Diagnosed earlier `"its not opeing"` browser issue: stale/already-running processes on TCP ports `4000` and `3000` caused `backend` to crash with `EADDRINUSE :::4000` and `next dev` to fall back silently to port `3001`. Verified production servers cleanly over HTTP (`127.0.0.1:4010/api/v1/health` -> `HTTP 200`; `127.0.0.1:3010` returned `HTTP 200` with `0` error hits on `/`, `/explore`, `/about`, `/contact`, `/privacy`, `/terms`, `/login`, `/register`, `/providers/harbor-care-dental`, and expected `HTTP 307` auth redirects on `/dashboard/appointments`, `/provider`, `/admin`).
+
+---
+
+## Entry 10 — 2026-12-10: White Default Theme, India Localization & `@reactbits-pro/hero-51` Blocker Check
+
+### Activities Completed
+- **White Default Design System (`#FFFFFF` Canvas):**
+  - Switched `frontend/src/app/globals.css`, `frontend/tailwind.config.ts`, `frontend/src/app/layout.tsx` (`lang="en-IN"`, `Toaster theme="light"`), and all shared UI primitives (`button.tsx`, `card.tsx`, `badge.tsx`, `input.tsx`, `select.tsx`, `textarea.tsx`, `form-field.tsx`, `dialog.tsx`, `dropdown-menu.tsx`, `state-panels.tsx`, `FlipCard.css`) to a default `#FFFFFF` background with `#0F1914` typography and crisp emerald accents (`#0B3B2A` / `#059669` / `#ECFDF5`).
+  - Restyled navigation (`navbar.tsx`, `floating-controls.tsx`, `footer.tsx`, `brand-logo.tsx`, `search-bar.tsx`, `provider-nav.tsx`, `admin-nav.tsx`, `role-guard.tsx`, `appointment-calendar.tsx`), all 6 landing sections, static/discovery/auth routes (`/explore`, `/providers/[slug]`, `/login`, `/register`, `/about`, `/contact`, `/privacy`, `/terms`), and alert banners/`<select>` inputs across customer, provider, and admin dashboards.
+- **Full India Localization (`INR ₹` & `Asia/Kolkata` IST):**
+  - Updated `formatCurrency` (`currency = 'INR'`, `'en-IN'`) and `formatDateTime` (`'en-IN'`) in `frontend/src/lib/utils.ts`.
+  - Replaced mock/seed catalogs (`frontend/src/data/mock-providers.ts`, `backend/src/scripts/seed.ts`) and showcase copy with Indian providers and cities (`Indiranagar Dental Studio` in Bengaluru, `Bandra Botanics Salon` in Mumbai, `Sankalp Math & CS Studio` in New Delhi, `Deccan Tech & Appliance Care` in Hyderabad, `Koregaon Mobility & Pilates` in Pune, `Adyar Paws & Grooming` in Chennai) and realistic INR pricing (`₹399`–`₹1,299`).
+  - Updated backend schemas (`auth.routes.ts` timezone default `'Asia/Kolkata'`, `provider.routes.ts` currency default `'INR'`), phone placeholders (`+91`), frontend timezone fallbacks (`Asia/Kolkata`), and added additive migration `supabase/migrations/004_india_defaults.sql`.
+- **`@reactbits-pro/hero-51` Check (Blocked on Registry Auth):**
+  - Executed `npx --yes shadcn@latest add @reactbits-pro/hero-51 --yes` in `frontend/`. The CLI failed with `Unknown registry "@reactbits-pro"` because React Bits Pro (`https://pro.reactbits.dev/api/r/pro/{name}.json`) is a license-gated registry not configured in `frontend/components.json` and no `REACTBITS_LICENSE_KEY` exists in `.env` or environment variables. Left [hero-section.tsx](file:///home/debdritax24/Documents/QueueLess/frontend/src/components/landing/hero-section.tsx) cleanly styled on the white India theme without bypassing or fabricating the Pro block.
+- **Verification:** `npm run typecheck`, `npm run lint` (`0` warnings/errors), `npm test` (`11/11` passing), `npm run build` (`24/24` routes), and production HTTP smoke check (`HTTP 200` on 9 public/auth/provider routes including `/providers/indiranagar-dental-studio`, `HTTP 307` on 3 protected routes, `HTTP 200` on `/api/v1/health`) all passed.

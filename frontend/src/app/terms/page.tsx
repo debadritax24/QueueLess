@@ -4,10 +4,10 @@ export default function TermsPage() {
       <div className="space-y-2">
         <p className="type-label">Legal</p>
         <h1 className="type-page-heading">Terms of Service</h1>
-        <p className="type-small">Last updated: November 2026</p>
+        <p className="type-small">Last updated: December 2026</p>
       </div>
 
-      <div className="space-y-4 text-sm leading-relaxed text-[#737D76]">
+      <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
         <p>
           By using QueueLess, customers agree to book appointment slots in good faith and cancel or
           reschedule promptly when plans change so open capacity can be released.

@@ -99,7 +99,7 @@ export default function ProviderBookingPage() {
             address: 'Demo Showcase Studio',
             city: mockMatch.city,
             phone: null,
-            timezone: 'America/New_York',
+            timezone: 'Asia/Kolkata',
             approval_status: 'approved',
             auto_confirm_bookings: false,
             status_reason: null,
@@ -272,14 +272,14 @@ export default function ProviderBookingPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-8">
       {isDemoPreview && (
-        <div className="rounded-xl border border-[#C8DACB] bg-[#DDE8DF]/60 px-4 py-3 text-xs text-[#193B2A]">
+        <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200">
           <strong>Demo showcase preview:</strong> You are viewing sample provider data. Start the
           Express backend &amp; Supabase project to enable live reservations.
         </div>
       )}
 
       <Card>
-        <CardContent className="p-6 flex flex-col md:flex-row md:items-start justify-between gap-4">
+        <CardContent className="flex flex-col justify-between gap-4 p-6 md:flex-row md:items-start">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="sage" className="capitalize">
@@ -289,13 +289,13 @@ export default function ProviderBookingPage() {
                 {provider.auto_confirm_bookings ? 'Instant Confirmation' : 'Provider Approval'}
               </Badge>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-medium">
+            <h1 className="font-serif text-2xl font-normal tracking-tight text-foreground sm:text-3xl">
               {provider.business_name}
             </h1>
-            <p className="text-sm text-[#737D76] max-w-2xl">
+            <p className="max-w-2xl text-sm text-muted-foreground">
               {provider.description || 'Quality services scheduled cleanly on QueueLess.'}
             </p>
-            <div className="flex flex-wrap gap-4 pt-2 text-xs text-[#737D76]">
+            <div className="flex flex-wrap gap-4 pt-2 text-xs text-muted-foreground">
               {provider.address && (
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5" /> {provider.address}
@@ -324,7 +324,7 @@ export default function ProviderBookingPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
           <div className="space-y-3">
-            <h2 className="text-xl font-semibold">1. Select a Service</h2>
+            <h2 className="text-xl font-semibold text-foreground">1. Select a Service</h2>
             {services.length === 0 ? (
               <EmptyState
                 title="No active services"
@@ -339,25 +339,25 @@ export default function ProviderBookingPage() {
                       key={svc.id}
                       type="button"
                       onClick={() => setSelectedServiceId(svc.id)}
-                      className={`rounded-xl border p-4 text-left transition-all ${
+                      className={`rounded-2xl border p-4 text-left transition-all ${
                         active
-                          ? 'border-[#234B38] bg-[#DDE8DF]/40 ring-1 ring-[#234B38]'
-                          : 'border-[#E7EAE6] bg-white hover:border-[#234B38]/40'
+                          ? 'border-accent bg-accent/10 ring-1 ring-accent'
+                          : 'border-border bg-card hover:border-accent/50 hover:bg-surface-subtle'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-semibold text-sm">{svc.name}</span>
-                        <span className="font-semibold text-sm text-[#234B38]">
+                        <span className="text-sm font-semibold text-foreground">{svc.name}</span>
+                        <span className="text-sm font-semibold text-accent">
                           {formatCurrency(svc.price_cents, svc.currency)}
                         </span>
                       </div>
                       {svc.description && (
-                        <p className="mt-1 text-xs text-[#737D76] line-clamp-2">
+                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                           {svc.description}
                         </p>
                       )}
-                      <div className="mt-3 flex items-center gap-2 text-xs text-[#737D76]">
-                        <Clock className="h-3.5 w-3.5" />
+                      <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                        <Clock className="h-3.5 w-3.5 text-accent" />
                         <span>{svc.duration_minutes} mins</span>
                       </div>
                     </button>
@@ -368,7 +368,7 @@ export default function ProviderBookingPage() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-xl font-semibold">2. Choose Date &amp; Available Slot</h2>
+            <h2 className="text-xl font-semibold text-foreground">2. Choose Date &amp; Available Slot</h2>
             <div className="grid gap-4 md:grid-cols-2">
               <AppointmentCalendar
                 selectedDate={selectedDate}
@@ -378,11 +378,13 @@ export default function ProviderBookingPage() {
 
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-[#234B38]" />
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Calendar className="h-4 w-4 text-accent" />
                     Open Times ({selectedDate})
                   </CardTitle>
-                  <CardDescription>Provider timezone: {provider.timezone}</CardDescription>
+                  <CardDescription>
+                    Provider timezone: {provider.timezone}
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {loadingSlots ? (
@@ -394,11 +396,11 @@ export default function ProviderBookingPage() {
                   ) : slotsError ? (
                     <ErrorBanner message={slotsError} onRetry={loadSlots} />
                   ) : slots.length === 0 ? (
-                    <p className="text-sm text-[#737D76] py-6 text-center">
+                    <p className="py-6 text-center text-sm text-muted-foreground">
                       No open slots on this date. Try selecting another day on the calendar.
                     </p>
                   ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
+                    <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
                       {slots.map((slot) => {
                         const isPicked = selectedSlot?.start_at === slot.start_at;
                         return (
@@ -425,30 +427,34 @@ export default function ProviderBookingPage() {
           <Card>
             <CardHeader>
               <CardTitle>3. Booking Summary</CardTitle>
-              <CardDescription>Review details before confirming your slot.</CardDescription>
+              <CardDescription>
+                Review details before confirming your slot.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {selectedService ? (
-                <div className="rounded-lg bg-[#EEF1ED] p-3 text-sm space-y-1">
-                  <div className="font-semibold">{selectedService.name}</div>
-                  <div className="text-xs text-[#737D76]">
+                <div className="space-y-1 rounded-xl border border-border bg-surface-subtle p-3 text-sm">
+                  <div className="font-semibold text-foreground">{selectedService.name}</div>
+                  <div className="text-xs text-muted-foreground">
                     {selectedService.duration_minutes} mins •{' '}
                     {formatCurrency(selectedService.price_cents, selectedService.currency)}
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-[#737D76]">Select a service to begin.</p>
+                <p className="text-sm text-muted-foreground">Select a service to begin.</p>
               )}
 
               {selectedSlot ? (
-                <div className="rounded-lg border border-[#C8DACB] bg-[#DDE8DF]/40 p-3 text-sm">
-                  <div className="font-medium text-[#193B2A]">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-900/60 dark:bg-emerald-950/40">
+                  <div className="font-medium text-emerald-800 dark:text-emerald-200">
                     {selectedDate} • {selectedSlot.local_start}
                   </div>
-                  <div className="text-xs text-[#737D76]">{provider.timezone}</div>
+                  <div className="text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                    {provider.timezone}
+                  </div>
                 </div>
               ) : (
-                <p className="text-xs text-[#737D76]">Pick an open time slot to continue.</p>
+                <p className="text-xs text-muted-foreground">Pick an open time slot to continue.</p>
               )}
 
               <div className="space-y-1.5">
@@ -463,6 +469,7 @@ export default function ProviderBookingPage() {
 
               {isDemoPreview ? (
                 <Button
+                  variant="mint"
                   className="w-full"
                   disabled={!selectedService || !selectedSlot}
                   onClick={handleBook}
@@ -471,6 +478,7 @@ export default function ProviderBookingPage() {
                 </Button>
               ) : profile ? (
                 <Button
+                  variant="mint"
                   className="w-full"
                   disabled={!selectedService || !selectedSlot || bookingSubmitting}
                   onClick={handleBook}
@@ -478,7 +486,7 @@ export default function ProviderBookingPage() {
                   {bookingSubmitting ? 'Reserving Slot...' : 'Confirm Booking'}
                 </Button>
               ) : (
-                <Button className="w-full" asChild>
+                <Button variant="mint" className="w-full" asChild>
                   <Link href={`/login?redirect=/providers/${provider.slug}`}>
                     Sign in to Book Appointment
                   </Link>
@@ -493,12 +501,12 @@ export default function ProviderBookingPage() {
             </CardHeader>
             <CardContent className="space-y-1.5 text-xs">
               {availability.length === 0 ? (
-                <p className="text-[#737D76]">Schedule not configured yet.</p>
+                <p className="text-muted-foreground">Schedule not configured yet.</p>
               ) : (
                 availability.map((w, idx) => (
                   <div key={w.id ?? idx} className="flex justify-between">
-                    <span className="font-medium">{DAY_NAMES[w.day_of_week]}</span>
-                    <span className="text-[#737D76]">
+                    <span className="font-medium text-foreground">{DAY_NAMES[w.day_of_week]}</span>
+                    <span className="text-muted-foreground">
                       {w.start_time.slice(0, 5)} – {w.end_time.slice(0, 5)}
                     </span>
                   </div>
@@ -524,7 +532,7 @@ export default function ProviderBookingPage() {
                 id="report-reason"
                 value={reportReason}
                 onChange={(e) => setReportReason(e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                className="flex h-10 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="scheduling_abuse">Scheduling Abuse</option>
                 <option value="no_show_abuse">Repeated No-Show / Cancellation</option>

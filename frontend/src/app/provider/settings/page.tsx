@@ -21,7 +21,7 @@ export default function ProviderSettingsPage() {
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [phone, setPhone] = useState('');
-  const [timezone, setTimezone] = useState('UTC');
+  const [timezone, setTimezone] = useState('Asia/Kolkata');
   const [autoConfirm, setAutoConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -94,7 +94,7 @@ export default function ProviderSettingsPage() {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ProviderCategory)}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    className="flex h-10 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <option value="clinic">Clinic</option>
                     <option value="salon">Salon</option>

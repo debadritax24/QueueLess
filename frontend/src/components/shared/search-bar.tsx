@@ -11,12 +11,14 @@ interface DiscoverySearchBarProps {
   defaultQuery?: string;
   defaultLocation?: string;
   className?: string;
+  onSearchSuccess?: () => void;
 }
 
 export function DiscoverySearchBar({
   defaultQuery = '',
   defaultLocation = '',
   className,
+  onSearchSuccess,
 }: DiscoverySearchBarProps) {
   const router = useRouter();
   const [query, setQuery] = useState(defaultQuery);
@@ -35,6 +37,7 @@ export function DiscoverySearchBar({
     const params = new URLSearchParams();
     if (result.data.query) params.set('q', result.data.query);
     if (result.data.location) params.set('city', result.data.location);
+    onSearchSuccess?.();
     router.push(`/explore?${params.toString()}`);
   };
 
@@ -43,12 +46,12 @@ export function DiscoverySearchBar({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-xl border border-[#E7EAE6] bg-white p-2 shadow-calm"
+        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-2xl border border-border bg-card p-1.5 shadow-calm"
         role="search"
         aria-label="Discover services and providers"
       >
         <div className="relative flex-1 min-w-0">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#737D76]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             type="text"
             value={query}
@@ -56,16 +59,16 @@ export function DiscoverySearchBar({
               setQuery(e.target.value);
               if (errorMsg) setErrorMsg(null);
             }}
-            placeholder="Service or provider (e.g. dental, haircut, tutor)"
+            placeholder="Service or provider (e.g. dental, salon, tutor)"
             aria-label="Service or business name"
-            className="h-10 w-full rounded-lg bg-transparent pl-9 pr-3 text-sm text-[#19231D] placeholder:text-[#737D76] focus:outline-none focus:ring-2 focus:ring-[#234B38]/20"
+            className="h-10 w-full rounded-xl bg-transparent pl-10 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/25"
           />
         </div>
 
-        <div className="hidden sm:block h-6 w-px bg-[#E7EAE6]" aria-hidden="true" />
+        <div className="hidden sm:block h-6 w-px bg-border" aria-hidden="true" />
 
-        <div className="relative sm:w-44">
-          <MapPin className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#737D76]" />
+        <div className="relative sm:w-52">
+          <MapPin className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             type="text"
             value={location}
@@ -73,19 +76,19 @@ export function DiscoverySearchBar({
               setLocation(e.target.value);
               if (errorMsg) setErrorMsg(null);
             }}
-            placeholder="City or area"
+            placeholder="City (e.g. Bengaluru, Mumbai)"
             aria-label="Location"
-            className="h-10 w-full rounded-lg bg-transparent pl-9 pr-3 text-sm text-[#19231D] placeholder:text-[#737D76] focus:outline-none focus:ring-2 focus:ring-[#234B38]/20"
+            className="h-10 w-full rounded-xl bg-transparent pl-10 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/25"
           />
         </div>
 
-        <Button type="submit" className="h-10 px-5 shrink-0">
-          Search
+        <Button type="submit" variant="default" className="h-10 px-5 shrink-0">
+          Find slots
         </Button>
       </form>
 
       {errorMsg && (
-        <p role="alert" className="text-xs text-rose-700 pl-1">
+        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 pl-2">
           {errorMsg}
         </p>
       )}

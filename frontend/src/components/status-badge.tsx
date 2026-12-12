@@ -6,7 +6,7 @@ const APPOINTMENT_MAP: Record<
   { label: string; variant: 'warning' | 'info' | 'success' | 'danger' | 'secondary' }
 > = {
   pending: { label: 'Pending Approval', variant: 'warning' },
-  confirmed: { label: 'Confirmed', variant: 'info' },
+  confirmed: { label: 'Confirmed', variant: 'success' },
   in_progress: { label: 'In Progress', variant: 'info' },
   completed: { label: 'Completed', variant: 'success' },
   cancelled: { label: 'Cancelled', variant: 'secondary' },

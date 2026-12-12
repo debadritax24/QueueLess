@@ -44,60 +44,60 @@ async function runSeed() {
   };
 
   const adminId = await ensureAuthUser('admin@queueless.demo', 'QueueLess123!', 'Platform Admin', 'admin');
-  const customerId = await ensureAuthUser('customer@queueless.demo', 'QueueLess123!', 'Maya Lin', 'customer');
-  const clinicUserId = await ensureAuthUser('clinic@queueless.demo', 'QueueLess123!', 'Dr. Elena Rostova', 'provider');
-  const salonUserId = await ensureAuthUser('salon@queueless.demo', 'QueueLess123!', 'Marcus Vance', 'provider');
-  const tutorUserId = await ensureAuthUser('tutor@queueless.demo', 'QueueLess123!', 'Priya Nair', 'provider');
+  const customerId = await ensureAuthUser('customer@queueless.demo', 'QueueLess123!', 'Ananya Sharma', 'customer');
+  const clinicUserId = await ensureAuthUser('clinic@queueless.demo', 'QueueLess123!', 'Dr. Kavya Nair', 'provider');
+  const salonUserId = await ensureAuthUser('salon@queueless.demo', 'QueueLess123!', 'Rohan Deshmukh', 'provider');
+  const tutorUserId = await ensureAuthUser('tutor@queueless.demo', 'QueueLess123!', 'Siddharth Iyer', 'provider');
 
   const providersInput = [
     {
       user_id: clinicUserId,
-      business_name: 'Harbor Care Dental Clinic',
-      slug: 'harbor-care-dental',
+      business_name: 'Indiranagar Dental Studio',
+      slug: 'indiranagar-dental-studio',
       category: 'clinic',
-      description: 'Comprehensive family dentistry, cleanings, and emergency dental consultations with transparent scheduling.',
-      address: '410 Harbor Boulevard, Suite 200',
-      city: 'Seattle',
-      phone: '+1-206-555-0140',
-      timezone: 'America/Los_Angeles',
+      description: 'Comprehensive family dentistry, ultrasonic scaling, and evening dental consultations in Bengaluru.',
+      address: '100 Feet Road, Indiranagar',
+      city: 'Bengaluru',
+      phone: '+91-80-4112-8900',
+      timezone: 'Asia/Kolkata',
       approval_status: 'approved',
       auto_confirm_bookings: false,
       services: [
-        { name: 'Comprehensive Dental Checkup', category: 'General Dentistry', duration_minutes: 45, buffer_minutes: 15, price_cents: 9500 },
-        { name: 'Ultrasonic Teeth Cleaning', category: 'Preventive Care', duration_minutes: 30, buffer_minutes: 10, price_cents: 7500 },
+        { name: 'Comprehensive Dental Checkup', category: 'General Dentistry', duration_minutes: 45, buffer_minutes: 15, price_cents: 99900 },
+        { name: 'Ultrasonic Teeth Cleaning', category: 'Preventive Care', duration_minutes: 30, buffer_minutes: 10, price_cents: 69900 },
       ],
     },
     {
       user_id: salonUserId,
-      business_name: 'Velvet & Shears Studio',
-      slug: 'velvet-shears-studio',
+      business_name: 'Bandra Botanics Salon',
+      slug: 'bandra-botanics-salon',
       category: 'salon',
-      description: 'Precision haircuts, botanical scalp treatments, and modern styling tailored to every hair texture.',
-      address: '88 Mercer Street',
-      city: 'Austin',
-      phone: '+1-512-555-0192',
-      timezone: 'America/Chicago',
+      description: 'Precision haircuts, Ayurvedic scalp rituals, and modern styling in Bandra West.',
+      address: 'Pali Hill, Bandra West',
+      city: 'Mumbai',
+      phone: '+91-22-2640-7710',
+      timezone: 'Asia/Kolkata',
       approval_status: 'approved',
       auto_confirm_bookings: true,
       services: [
-        { name: 'Signature Haircut & Blowout', category: 'Haircut', duration_minutes: 45, buffer_minutes: 15, price_cents: 6500 },
-        { name: 'Beard Trim & Hot Towel', category: 'Grooming', duration_minutes: 30, buffer_minutes: 5, price_cents: 3500 },
+        { name: 'Signature Haircut & Blowout', category: 'Haircut', duration_minutes: 45, buffer_minutes: 15, price_cents: 79900 },
+        { name: 'Beard Trim & Hot Towel', category: 'Grooming', duration_minutes: 30, buffer_minutes: 5, price_cents: 44900 },
       ],
     },
     {
       user_id: tutorUserId,
-      business_name: 'Apex Math & CS Tutoring',
-      slug: 'apex-math-cs',
+      business_name: 'Sankalp Math & Coding Studio',
+      slug: 'sankalp-math-cs-studio',
       category: 'tutor',
-      description: '1-on-1 university & high school mentoring in calculus, linear algebra, data structures, and interview prep.',
-      address: 'Remote / Online Session',
-      city: 'Boston',
-      phone: '+1-617-555-0188',
-      timezone: 'America/New_York',
+      description: '1-on-1 CBSE, JEE, and placement preparation in calculus, linear algebra, and DSA.',
+      address: 'Hauz Khas Enclave / Online',
+      city: 'New Delhi',
+      phone: '+91-11-4056-2290',
+      timezone: 'Asia/Kolkata',
       approval_status: 'pending',
       auto_confirm_bookings: false,
       services: [
-        { name: 'Algorithms & Coding Prep (60m)', category: 'Computer Science', duration_minutes: 60, buffer_minutes: 10, price_cents: 8000 },
+        { name: 'Algorithms & Coding Prep (60m)', category: 'Computer Science', duration_minutes: 60, buffer_minutes: 10, price_cents: 99900 },
       ],
     },
   ];
@@ -125,7 +125,7 @@ async function runSeed() {
     for (const s of services) {
       const { data: svc, error: sErr } = await supabaseAdmin
         .from('services')
-        .upsert({ provider_id: prov.id, ...s, currency: 'USD', is_active: true }, { onConflict: 'provider_id,name' })
+        .upsert({ provider_id: prov.id, ...s, currency: 'INR', is_active: true }, { onConflict: 'provider_id,name' })
         .select('*')
         .single();
       if (sErr || !svc) throw new Error(`Service upsert failed: ${sErr?.message}`);

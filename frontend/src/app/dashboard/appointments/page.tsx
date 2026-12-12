@@ -298,7 +298,7 @@ export default function CustomerAppointmentsPage() {
                             <strong>
                               {formatCurrency(
                                 appt.price_cents_snapshot,
-                                appt.service?.currency ?? 'USD'
+                                appt.service?.currency ?? 'INR'
                               )}
                             </strong>
                           </span>
@@ -313,7 +313,7 @@ export default function CustomerAppointmentsPage() {
                           </div>
                         )}
                         {appt.cancellation_reason && (
-                          <div className="rounded-md bg-rose-50 p-2.5 text-xs text-rose-800">
+                          <div className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800">
                             <strong>Reason:</strong> {appt.cancellation_reason}
                           </div>
                         )}
@@ -501,7 +501,7 @@ export default function CustomerAppointmentsPage() {
               <select
                 value={reportCategory}
                 onChange={(e) => setReportCategory(e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                className="flex h-10 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="scheduling_abuse">Scheduling Abuse</option>
                 <option value="no_show_abuse">No-Show Issue</option>

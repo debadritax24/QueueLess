@@ -1,0 +1,45 @@
+<svg width="960" height="600" viewBox="0 0 960 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="960" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D8D6D1"/>
+      <stop offset="55%" stop-color="#ECEBE7"/>
+      <stop offset="100%" stop-color="#C8C5BE"/>
+    </linearGradient>
+    <linearGradient id="archShadow" x1="220" y1="90" x2="720" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8A8882" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#4A4945" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="glassPane" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#B7B4AC" stop-opacity="0.22"/>
+    </linearGradient>
+    <radialGradient id="sunBeam" cx="0.76" cy="0.24" r="0.62">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#F7F5F0" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#C8C5BE" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="960" height="600" fill="url(#bg1)"/>
+  <rect width="960" height="600" fill="url(#sunBeam)"/>
+
+  <!-- Minimalist curved architectural colonnade -->
+  <path d="M0 440 C260 390, 620 420, 960 490 L960 600 L0 600 Z" fill="#C4C1B9"/>
+  <path d="M90 110 C280 55, 580 55, 810 135 L810 470 C610 410, 310 400, 90 455 Z" fill="url(#archShadow)"/>
+
+  <!-- Curved glass mullions -->
+  <g stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2">
+    <path d="M180 86 L180 440"/>
+    <path d="M310 70 L310 425"/>
+    <path d="M445 66 L445 418"/>
+    <path d="M580 74 L580 428"/>
+    <path d="M715 98 L715 448"/>
+  </g>
+
+  <!-- Reception monolith & soft ambient reflections -->
+  <rect x="310" y="70" width="135" height="350" fill="url(#glassPane)"/>
+  <rect x="580" y="74" width="135" height="365" fill="url(#glassPane)" opacity="0.75"/>
+  <path d="M220 425 L540 405 L540 485 L220 510 Z" fill="#32312E" opacity="0.85"/>
+  <path d="M220 425 L540 405 L585 415 L265 436 Z" fill="#EAE8E2"/>
+  <ellipse cx="480" cy="540" rx="340" ry="32" fill="#232321" fill-opacity="0.14"/>
+</svg>

@@ -90,7 +90,7 @@ export default function AdminReportsPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-10 rounded-md border bg-background px-3 text-sm"
+            className="h-10 rounded-xl border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           >
             <option value="all">All Reports</option>
             <option value="open">Open</option>
@@ -152,7 +152,7 @@ export default function AdminReportsPage() {
               <select
                 value={nextStatus}
                 onChange={(e) => setNextStatus(e.target.value as ReportStatus)}
-                className="flex h-10 w-full rounded-md border bg-background px-3 text-sm"
+                className="flex h-10 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="open">Open</option>
                 <option value="under_review">Under Review</option>

@@ -6,8 +6,10 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['var(--font-display)', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        serif: ['"Newsreader"', 'Georgia', '"Times New Roman"', 'serif'],
+        display: ['"Newsreader"', 'Georgia', '"Times New Roman"', 'serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
         border: 'hsl(var(--border))',
@@ -15,14 +17,14 @@ const config: Config = {
         ring: 'hsl(var(--ring))',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
+        surface: {
+          subtle: 'hsl(var(--surface-subtle))',
+          warm: 'hsl(var(--surface-warm))',
+          elevated: 'hsl(var(--surface-elevated))',
+        },
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
-          hover: '#193B2A',
-        },
-        sage: {
-          DEFAULT: '#DDE8DF',
-          foreground: '#193B2A',
         },
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
@@ -44,6 +46,10 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        cobalt: {
+          DEFAULT: '#2563EB',
+          soft: '#EFF6FF',
+        },
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -51,16 +57,18 @@ const config: Config = {
         sm: 'calc(var(--radius) - 4px)',
       },
       boxShadow: {
-        calm: '0 1px 2px rgba(25, 35, 29, 0.04), 0 8px 24px -12px rgba(25, 35, 29, 0.08)',
+        calm: '0 1px 2px rgba(10, 10, 14, 0.04), 0 12px 32px -12px rgba(10, 10, 14, 0.08)',
+        elevated: '0 8px 30px -10px rgba(10, 10, 14, 0.14)',
+        glow: '0 20px 50px -14px rgba(109, 40, 217, 0.25)',
       },
       keyframes: {
         'fade-up': {
-          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '0%': { opacity: '0', transform: 'translateY(14px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },
       animation: {
-        'fade-up': 'fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'fade-up': 'fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both',
       },
     },
   },

@@ -1,0 +1,55 @@
+<svg width="960" height="600" viewBox="0 0 960 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="960" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6E4DE"/>
+      <stop offset="60%" stop-color="#D7D4CD"/>
+      <stop offset="100%" stop-color="#C4C0B7"/>
+    </linearGradient>
+    <radialGradient id="spot2" cx="0.52" cy="0.35" r="0.55">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#B9B5AC" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7C7A74"/>
+      <stop offset="35%" stop-color="#B9B7B0"/>
+      <stop offset="70%" stop-color="#6B6964"/>
+      <stop offset="100%" stop-color="#9A978F"/>
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="600" fill="url(#bg2)"/>
+  <rect width="960" height="600" fill="url(#spot2)"/>
+
+  <!-- Desk horizon & soft cast shadow -->
+  <rect x="0" y="420" width="960" height="180" fill="#CFCBC2"/>
+  <ellipse cx="490" cy="442" rx="180" ry="26" fill="#27272A" fill-opacity="0.16"/>
+
+  <!-- Stacked precision time blocks / tokens -->
+  <g>
+    <ellipse cx="480" cy="432" rx="92" ry="22" fill="#6E6C67"/>
+    <rect x="388" y="408" width="184" height="24" fill="url(#metalGrad)"/>
+    <ellipse cx="480" cy="408" rx="92" ry="22" fill="#D4D1CA"/>
+
+    <ellipse cx="480" cy="402" rx="88" ry="20" fill="#63615C"/>
+    <rect x="392" y="378" width="176" height="24" fill="url(#metalGrad)"/>
+    <ellipse cx="480" cy="378" rx="88" ry="20" fill="#DFDCD5"/>
+
+    <ellipse cx="480" cy="372" rx="84" ry="19" fill="#5C5A55"/>
+    <rect x="396" y="348" width="168" height="24" fill="url(#metalGrad)"/>
+    <ellipse cx="480" cy="348" rx="84" ry="19" fill="#E7E4DD"/>
+
+    <ellipse cx="480" cy="342" rx="80" ry="18" fill="#52504B"/>
+    <rect x="400" y="318" width="160" height="24" fill="url(#metalGrad)"/>
+    <ellipse cx="480" cy="318" rx="80" ry="18" fill="#EFECE6"/>
+  </g>
+
+  <!-- Minimal botanical sprout emerging cleanly from center -->
+  <path d="M480 318 C480 265, 480 218, 480 185" stroke="#065F46" stroke-width="5" stroke-linecap="round"/>
+  <path d="M480 245 C445 225, 412 188, 425 162 C448 158, 476 196, 480 245 Z" fill="url(#leafGrad)"/>
+  <path d="M480 220 C518 195, 558 155, 544 128 C516 124, 485 168, 480 220 Z" fill="url(#leafGrad)"/>
+  <path d="M480 185 C470 155, 476 126, 486 112 C495 128, 492 162, 480 185 Z" fill="#6EE7B7" opacity="0.85"/>
+</svg>

@@ -1,21 +1,23 @@
-import { BenefitsSection } from '@/components/landing/benefits-section';
-import { CategoriesSection } from '@/components/landing/categories-section';
-import { FeaturedProvidersSection } from '@/components/landing/featured-providers-section';
+import { BlogAndCtaSection } from '@/components/landing/blog-cta-section';
+import { FaqSection } from '@/components/landing/faq-section';
+import { FeatureTrioSection } from '@/components/landing/feature-trio-section';
 import { HeroSection } from '@/components/landing/hero-section';
-import { HowItWorksSection } from '@/components/landing/how-it-works-section';
-import { ProviderCtaSection } from '@/components/landing/provider-cta-section';
-import { ScrollShowcaseSection } from '@/components/landing/scroll-showcase-section';
+import { PricingSection } from '@/components/landing/pricing-section';
+import { SecurityMetricsSection } from '@/components/landing/security-metrics-section';
+import { SmartInsightsSection } from '@/components/landing/smart-insights-section';
+import { TestimonialsCarouselSection } from '@/components/landing/testimonials-carousel-section';
 
 export default function LandingPage() {
   return (
     <div>
       <HeroSection />
-      <ScrollShowcaseSection />
-      <CategoriesSection />
-      <FeaturedProvidersSection />
-      <HowItWorksSection />
-      <BenefitsSection />
-      <ProviderCtaSection />
+      <FeatureTrioSection />
+      <SmartInsightsSection />
+      <SecurityMetricsSection />
+      <TestimonialsCarouselSection />
+      <PricingSection />
+      <FaqSection />
+      <BlogAndCtaSection />
     </div>
   );
 }

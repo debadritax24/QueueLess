@@ -1,31 +1,60 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 90 14% 97%;         /* #F7F8F6 */
-    --foreground: 144 17% 12%;        /* #19231D */
-    --card: 0 0% 100%;                /* #FFFFFF */
-    --card-foreground: 144 17% 12%;   /* #19231D */
-    --primary: 151 36% 22%;           /* #234B38 */
-    --primary-foreground: 0 0% 100%;  /* #FFFFFF */
-    --secondary: 105 13% 94%;         /* #EEF1ED */
-    --secondary-foreground: 144 17% 12%;
-    --muted: 105 13% 94%;             /* #EEF1ED */
-    --muted-foreground: 138 4% 47%;   /* #737D76 */
-    --accent: 131 21% 89%;            /* #DDE8DF */
-    --accent-foreground: 150 41% 16%; /* #193B2A */
-    --destructive: 4 76% 40%;
+    --background: 0 0% 100%;             /* #FFFFFF */
+    --foreground: 240 10% 7%;            /* #101014 */
+    --surface-subtle: 40 20% 98%;        /* #FAF9F7 */
+    --surface-warm: 40 21% 95%;          /* #F5F4EF */
+    --surface-elevated: 0 0% 100%;       /* #FFFFFF */
+    --card: 0 0% 100%;                   /* #FFFFFF */
+    --card-foreground: 240 10% 7%;
+    --primary: 240 10% 7%;               /* #101014 */
+    --primary-foreground: 0 0% 100%;     /* #FFFFFF */
+    --secondary: 40 16% 95%;             /* #F4F3EF */
+    --secondary-foreground: 240 8% 15%;
+    --muted: 40 14% 95%;                 /* #F4F3EF */
+    --muted-foreground: 240 5% 43%;      /* #686872 */
+    --accent: 221 83% 53%;               /* #2563EB */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 105 10% 91%;            /* #E7EAE6 */
-    --input: 105 10% 88%;
-    --ring: 151 36% 22%;              /* #234B38 */
-    --radius: 0.625rem;
+    --border: 40 10% 89%;                /* #E6E4DD */
+    --input: 40 10% 86%;                 /* #DDDAD1 */
+    --ring: 221 83% 53%;                 /* #2563EB */
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 240 10% 4%;            /* #09090B */
+    --foreground: 0 0% 96%;              /* #F5F5F7 */
+    --surface-subtle: 240 8% 7%;         /* #101014 */
+    --surface-warm: 240 7% 8%;           /* #131318 */
+    --surface-elevated: 240 7% 11%;      /* #1A1A21 */
+    --card: 240 8% 8%;                   /* #131318 */
+    --card-foreground: 0 0% 96%;
+    --primary: 0 0% 98%;                 /* #FAFAFA */
+    --primary-foreground: 240 10% 6%;    /* #0E0E12 */
+    --secondary: 240 6% 14%;             /* #212128 */
+    --secondary-foreground: 0 0% 95%;
+    --muted: 240 6% 14%;                 /* #212128 */
+    --muted-foreground: 240 5% 63%;      /* #9B9BA6 */
+    --accent: 217 91% 60%;               /* #3B82F6 */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 68% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 6% 17%;                /* #292932 */
+    --input: 240 6% 21%;                 /* #32323D */
+    --ring: 217 91% 60%;
   }
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 4.5rem;
   }
 
   * {
@@ -33,7 +62,12 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased selection:bg-[#DDE8DF] selection:text-[#193B2A];
+    @apply bg-background text-foreground antialiased transition-colors duration-200 selection:bg-blue-500/20 selection:text-foreground;
+  }
+
+  select option {
+    background-color: hsl(var(--card));
+    color: hsl(var(--foreground));
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -52,34 +86,59 @@
 
 @layer components {
   .type-display {
-    @apply font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-medium tracking-[-0.02em] leading-[1.08] text-[#19231D];
+    @apply font-serif text-4xl sm:text-5xl lg:text-[4.125rem] font-normal tracking-[-0.025em] leading-[1.06] text-foreground;
   }
 
   .type-page-heading {
-    @apply font-display text-3xl sm:text-4xl font-medium tracking-[-0.02em] leading-[1.15] text-[#19231D];
+    @apply font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.025em] leading-[1.12] text-foreground;
   }
 
   .type-section-heading {
-    @apply font-display text-2xl sm:text-[2rem] font-medium tracking-[-0.015em] leading-[1.2] text-[#19231D];
+    @apply font-serif text-3xl sm:text-[2.625rem] font-normal tracking-[-0.025em] leading-[1.12] text-foreground;
   }
 
   .type-card-title {
-    @apply font-sans text-base font-semibold tracking-[-0.01em] text-[#19231D];
+    @apply font-sans text-base font-semibold tracking-[-0.01em] text-foreground;
   }
 
   .type-body {
-    @apply font-sans text-[15px] leading-relaxed text-[#19231D];
+    @apply font-sans text-[15px] leading-relaxed text-muted-foreground;
   }
 
   .type-small {
-    @apply font-sans text-sm leading-relaxed text-[#737D76];
+    @apply font-sans text-sm leading-relaxed text-muted-foreground;
   }
 
   .type-label {
-    @apply font-sans text-xs font-semibold uppercase tracking-[0.08em] text-[#234B38];
+    @apply font-sans text-xs font-semibold uppercase tracking-[0.12em] text-accent;
   }
 
   .type-meta {
-    @apply font-sans text-xs text-[#737D76];
+    @apply font-sans text-xs text-muted-foreground;
+  }
+
+  .hero-aurora-bg {
+    background-color: #09090d;
+    background-image:
+      radial-gradient(ellipse 68% 54% at 18% 88%, rgba(126, 34, 206, 0.42), transparent 65%),
+      radial-gradient(ellipse 62% 52% at 50% 82%, rgba(190, 24, 93, 0.34), transparent 62%),
+      radial-gradient(ellipse 62% 55% at 84% 88%, rgba(217, 119, 6, 0.38), transparent 65%),
+      radial-gradient(ellipse 85% 60% at 50% 0%, rgba(30, 27, 75, 0.35), transparent 70%);
+  }
+
+  .footer-aurora-bg {
+    background:
+      radial-gradient(ellipse 46% 68% at 16% 62%, rgba(196, 181, 253, 0.36), transparent 68%),
+      radial-gradient(ellipse 46% 68% at 50% 62%, rgba(251, 207, 232, 0.35), transparent 68%),
+      radial-gradient(ellipse 46% 68% at 84% 62%, rgba(253, 212, 179, 0.38), transparent 68%),
+      hsl(var(--surface-subtle));
+  }
+
+  .dark .footer-aurora-bg {
+    background:
+      radial-gradient(ellipse 46% 68% at 16% 62%, rgba(109, 40, 217, 0.16), transparent 68%),
+      radial-gradient(ellipse 46% 68% at 50% 62%, rgba(190, 24, 93, 0.14), transparent 68%),
+      radial-gradient(ellipse 46% 68% at 84% 62%, rgba(180, 83, 9, 0.16), transparent 68%),
+      hsl(var(--surface-subtle));
   }
 }

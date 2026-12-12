@@ -4,76 +4,50 @@ import { cn } from '@/lib/utils';
 interface BrandLogoProps {
   href?: string;
   className?: string;
+  size?: 'sm' | 'md';
   inverted?: boolean;
 }
 
-export function BrandLogo({ href = '/', className, inverted = false }: BrandLogoProps) {
-  const content = (
-    <span className={cn('inline-flex items-center gap-2.5 select-none', className)}>
-      <svg
-        width="28"
-        height="28"
-        viewBox="0 0 28 28"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <rect
-          width="28"
-          height="28"
-          rx="8"
-          fill={inverted ? '#DDE8DF' : '#234B38'}
-        />
-        <rect
-          x="7"
-          y="8.5"
-          width="14"
-          height="2.4"
-          rx="1.2"
-          fill={inverted ? '#234B38' : '#FFFFFF'}
-        />
-        <rect
-          x="7"
-          y="13"
-          width="9.5"
-          height="2.4"
-          rx="1.2"
-          fill={inverted ? '#234B38' : '#DDE8DF'}
-        />
-        <rect
-          x="7"
-          y="17.5"
-          width="6"
-          height="2.4"
-          rx="1.2"
-          fill={inverted ? '#234B38' : '#DDE8DF'}
-          fillOpacity={inverted ? 0.75 : 0.65}
-        />
-        <circle
-          cx="19.5"
-          cy="18.7"
-          r="2"
-          fill={inverted ? '#193B2A' : '#FFFFFF'}
-        />
-      </svg>
-      <span
-        className={cn(
-          'font-display text-xl font-semibold tracking-[-0.02em]',
-          inverted ? 'text-white' : 'text-[#19231D]'
-        )}
-      >
-        QueueLess
-      </span>
-    </span>
-  );
+export function BrandLogo({
+  href = '/',
+  className,
+  size = 'md',
+  inverted = false,
+}: BrandLogoProps) {
+  const boxSize = size === 'sm' ? 'h-6 w-6' : 'h-7 w-7';
 
   return (
     <Link
       href={href}
-      className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#234B38]"
+      className={cn(
+        'inline-flex items-center gap-2.5 rounded-lg select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        className
+      )}
     >
-      {content}
+      <span
+        className={cn(
+          'flex items-center justify-center rounded-full transition-colors',
+          boxSize,
+          inverted
+            ? 'bg-white text-[#101014]'
+            : 'bg-foreground text-background'
+        )}
+        aria-hidden="true"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="2.5" />
+          <path d="M15.5 15.5L19.5 19.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+        </svg>
+      </span>
+      <span
+        className={cn(
+          'font-sans text-[17px] font-semibold tracking-[-0.025em] transition-colors',
+          inverted ? 'text-white' : 'text-foreground'
+        )}
+      >
+        QueueLess
+      </span>
     </Link>
   );
 }

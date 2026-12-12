@@ -50,7 +50,7 @@
 
 | Component | Status | Verification |
 |---|---|---|
-| Documentation (10 required `.md` files + `memory.md`) | **Complete** | Updated through Session 3 |
+| Documentation (10 required `.md` files + `memory.md`) | **Complete** | Updated through Session 6 (2026-12-10) |
 | `/supabase` SQL migrations (`001`–`003`) & `seed.sql` | **Pushed & Verified** | Applied to `db.otfwwucagpnciokvexkz.supabase.co` via `npm run db:push`; all 8 tables & 3 RPCs verified |
 | `/backend` Express TypeScript API & tests | **Complete** | `tsc --noEmit`, `tsc` build, and `11/11` Vitest tests passed |
 | `/frontend` Design System, Landing Page & Dashboards | **Complete** | `tsc --noEmit`, ESLint (`0` errors), `next build` (`24/24` pages) passed |
@@ -84,3 +84,37 @@
 - **Honest Limitations / Pending:**
   - Headless Chromium/Playwright visual browser screenshot inspection was not run (no Chrome/Chromium binary installed in environment; Firefox is installed without Playwright browser automation setup). Visual inspection in your local browser at `http://localhost:3000` is recommended.
   - Real bookings, auth persistence, and live provider data require configuring `backend/.env` and `frontend/.env.local` with Supabase project keys.
+
+### Session 4 — 2026-12-10
+- **Completed:**
+  - Added `contentAlwaysVisible` mode to `ScrollExpand.tsx` / `ScrollExpand.css` and placed `HeroSection` directly inside the expanding green box, removing the standalone middle `ScrollShowcaseSection` gap.
+  - Unified all landing sections (`HeroSection`, `CategoriesSection`, `FeaturedProvidersSection`, `HowItWorksSection`, `BenefitsSection`, `ProviderCtaSection`) inside a single rounded `#193B2A` green container (`rounded-[28px]`) with high-contrast white/sage typography and `FlipCard` surfaces flowing into the atmospheric CTA `Footer`.
+  - Verified `npm run typecheck`, `npm run lint` (`0` errors), `npm run build` (`24/24` pages), and HTTP `200` smoke check across `/`, `/explore`, and `/about`.
+
+### Session 5 — 2026-12-10
+- **Completed:**
+  - Redesigned the UI into the dark obsidian-emerald theme (`#060807` canvas, `#0D120F` cards, `#103828`/`#A7F3D0`/`#34D399` emerald accents, `Plus Jakarta Sans`, scroll-choreographed navbar & bottom-right quick-search/back-to-top floating controls, 4-column footer with `"QueueLess"` watermark).
+  - Replaced legacy landing sections with `HeroSection`, `FeatureShowcaseSection`, `ArchitectureLayersSection`, `EcosystemHubSection`, `SocialProofSection`, and `PricingFaqSection` while preserving full booking/search/role workflows.
+  - Aligned inner pages (`/explore`, `/providers/[slug]`, `/login`, `/register`, `/about`, `/contact`, `/privacy`, `/terms`), portal navs/components, alert banners, and native `<select>` elements across `dashboard/`, `provider/`, and `admin/` to dark obsidian-emerald styles.
+  - Removed the 5 unused legacy landing files (`categories-section.tsx`, `featured-providers-section.tsx`, `how-it-works-section.tsx`, `benefits-section.tsx`, `provider-cta-section.tsx`).
+  - Diagnosed `"its not opeing"` on `localhost:3000`: stale/external processes bound to ports `3000` and `4000` caused backend startup to crash (`EADDRINUSE :::4000`) and `next dev` to fall back to port `3001`.
+- **Verification:**
+  - `npm run typecheck` (`backend` + `frontend` `tsc --noEmit`): passed (`0` errors).
+  - `npm run lint` (`next lint`): passed (`0` warnings/errors).
+  - `npm test` (`vitest run`): passed (`11/11` tests across `tests/slots.test.ts` and `tests/api.integration.test.ts`).
+  - `npm run build` (`backend` `tsc` + `next build`): passed (`24/24` routes built).
+  - Production HTTP check (`127.0.0.1:4010` + `next start -p 3010`): `HTTP 200` (`0` error hits) across `/`, `/explore`, `/about`, `/contact`, `/privacy`, `/terms`, `/login`, `/register`, `/providers/harbor-care-dental`, expected `HTTP 307` middleware redirects on `/dashboard/appointments`, `/provider`, `/admin`, and `HTTP 200` on `/api/v1/health`.
+- **Honest Limitations / Pending:**
+  - No Chromium binary is installed in this environment, so visual pixel/scroll inspection in a live browser (`http://localhost:3000`) must be verified manually after freeing ports `3000`/`4000` and running `npm run dev`.
+  - `.env` still has a publishable placeholder in `SUPABASE_SERVICE_ROLE_KEY`; replace it with the Supabase Secret / `service_role` key before running `npm run seed`.
+
+### Session 6 — 2026-12-10
+- **Completed:**
+  - Converted QueueLess to a clean white default background (`#FFFFFF`) across `globals.css`, `tailwind.config.ts`, `layout.tsx`, UI primitives, navigation/footer, all 6 landing sections, public/auth/discovery pages, and portal dashboards.
+  - Localized the entire platform for India: `INR ₹` formatting (`en-IN`), IST (`Asia/Kolkata`) defaults across frontend, Express Zod schemas, and additive migration `supabase/migrations/004_india_defaults.sql`, plus Indian cities/providers/names across `mock-providers.ts`, landing copy, and `backend/src/scripts/seed.ts`.
+  - Ran `npx --yes shadcn@latest add @reactbits-pro/hero-51 --yes` cleanly: halted with `Unknown registry "@reactbits-pro"` because React Bits Pro requires `@reactbits-pro` registry configuration in `frontend/components.json` and a `REACTBITS_LICENSE_KEY` Bearer token.
+- **Verification:**
+  - `npm run typecheck`, `npm run lint` (`0` warnings/errors), `npm test` (`11/11` Vitest), `npm run build` (`24/24` routes), and production HTTP smoke test (`HTTP 200` on 9 public routes including `/providers/indiranagar-dental-studio`, `HTTP 307` on 3 protected routes, `HTTP 200` on `/api/v1/health`) all passed.
+- **Pending User Input:**
+  - Provide `REACTBITS_LICENSE_KEY` (or run `npx react-bits-pro init` in `frontend/`) to install `@reactbits-pro/hero-51`, or confirm building an original open-source React split perspective hero.
+  - Run `npm run db:push` against Supabase when ready to apply `004_india_defaults.sql` (`INR` / `Asia/Kolkata` DB column defaults).

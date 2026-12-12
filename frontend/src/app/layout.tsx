@@ -1,41 +1,54 @@
 import type { Metadata } from 'next';
-import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
-import { Toaster } from 'sonner';
 import { AuthProvider } from '@/components/auth-provider';
+import { FloatingControls } from '@/components/navigation/floating-controls';
 import { Footer } from '@/components/navigation/footer';
 import { Navbar } from '@/components/navigation/navbar';
+import { ThemeProvider } from '@/components/theme-provider';
+import { ThemedToaster } from '@/components/themed-toaster';
 import './globals.css';
 
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-sans',
-  display: 'swap',
-});
-
 export const metadata: Metadata = {
-  title: 'QueueLess — Less waiting. Better scheduling.',
+  title: 'QueueLess India — Book, schedule, & manage with zero wait.',
   description:
-    'Find the right local service, choose a time slot that works, and book appointments cleanly without double bookings or endless phone calls.',
+    'Discover trusted local clinics, salons, tutors, and repair specialists across India and book conflict-free IST slots online.',
 };
+
+const THEME_INIT_SCRIPT = `
+(function() {
+  try {
+    var saved = localStorage.getItem('queueless-theme');
+    var theme = saved === 'dark' || saved === 'light'
+      ? saved
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+      document.documentElement.style.colorScheme = 'dark';
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.style.colorScheme = 'light';
+    }
+  } catch (e) {}
+})();
+`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${plusJakarta.variable}`}>
-      <body className="min-h-screen flex flex-col bg-[#F7F8F6] font-sans text-[#19231D]">
-        <AuthProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <Toaster richColors position="top-right" />
-        </AuthProvider>
+    <html lang="en-IN" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen flex flex-col bg-background font-sans text-foreground">
+        <ThemeProvider>
+          <AuthProvider>
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <FloatingControls />
+            <ThemedToaster />
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -86,7 +86,7 @@ function ExploreInner() {
         address: null,
         city: m.city,
         phone: null,
-        timezone: 'America/New_York',
+        timezone: 'Asia/Kolkata',
         approval_status: 'approved',
         auto_confirm_bookings: false,
         status_reason: null,
@@ -112,7 +112,7 @@ function ExploreInner() {
             slug: m.slug,
             category: m.category,
             city: m.city,
-            timezone: 'America/New_York',
+            timezone: 'Asia/Kolkata',
           },
         }))
       );
@@ -156,14 +156,14 @@ function ExploreInner() {
       </div>
 
       <Card>
-        <CardContent className="p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
           <div className="relative lg:col-span-2">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-[#737D76]" />
+            <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search provider or service..."
-              className="pl-9"
+              className="pl-10"
             />
           </div>
           <Select value={category} onValueChange={setCategory}>
@@ -184,7 +184,7 @@ function ExploreInner() {
           <Input
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            placeholder="City (e.g. Austin)"
+            placeholder="City (e.g. Bengaluru)"
           />
           <Select value={sort} onValueChange={setSort}>
             <SelectTrigger>
@@ -209,13 +209,13 @@ function ExploreInner() {
 
           {tab === 'services' && (
             <div className="flex items-center gap-2">
-              <span className="text-xs text-[#737D76]">Max duration (min):</span>
+              <span className="text-xs text-muted-foreground">Max duration (min):</span>
               <Input
                 type="number"
                 value={maxDuration}
                 onChange={(e) => setMaxDuration(e.target.value)}
                 placeholder="e.g. 60"
-                className="w-24 h-8"
+                className="h-8 w-24"
               />
             </div>
           )}
@@ -248,37 +248,33 @@ function ExploreInner() {
                   key={p.id}
                   fullWidth
                   height={252}
-                  radius={16}
-                  background="#FFFFFF"
-                  color="#19231D"
-                  shadowColor="#19231D"
-                  shadowOpacity={0.07}
-                  tiltMax={6}
-                  glareOpacity={0.09}
+                  radius={20}
+                  tiltMax={5}
+                  glareOpacity={0.12}
                   ariaLabel={`${p.business_name} provider card. Flip to view profile link.`}
                   front={
-                    <div className="flex h-full flex-col justify-between p-6">
+                    <div className="flex h-full flex-col justify-between rounded-[20px] p-6">
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <Badge variant="sage" className="capitalize">
                             {p.category}
                           </Badge>
                           {p.min_price_cents !== null && p.min_price_cents !== undefined && (
-                            <span className="text-xs font-medium text-[#19231D]">
+                            <span className="text-xs font-semibold text-accent">
                               From {formatCurrency(p.min_price_cents)}
                             </span>
                           )}
                         </div>
-                        <h2 className="text-base font-semibold text-[#19231D]">{p.business_name}</h2>
-                        <p className="text-sm text-[#737D76] line-clamp-2">
+                        <h2 className="text-base font-semibold text-foreground">{p.business_name}</h2>
+                        <p className="line-clamp-2 text-sm text-muted-foreground">
                           {p.description || 'Verified business accepting online bookings.'}
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-[#E7EAE6] pt-3 text-xs text-[#737D76]">
+                      <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5" />
-                          {p.city || 'Remote / Local'}
+                          <MapPin className="h-3.5 w-3.5 text-accent" />
+                          {p.city || 'India'}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <RotateCw className="h-3 w-3" />
@@ -288,17 +284,17 @@ function ExploreInner() {
                     </div>
                   }
                   back={
-                    <div className="flex h-full flex-col justify-between bg-[#EEF1ED]/70 p-6">
+                    <div className="flex h-full flex-col justify-between rounded-[20px] bg-surface-warm p-6">
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[#234B38]">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
                           Ready for booking
                         </p>
-                        <h3 className="text-base font-semibold text-[#19231D]">{p.business_name}</h3>
-                        <p className="text-xs text-[#737D76]">
+                        <h3 className="text-base font-semibold text-foreground">{p.business_name}</h3>
+                        <p className="text-xs text-muted-foreground">
                           Check live available slots in {p.timezone} and book conflict-free.
                         </p>
                       </div>
-                      <Button asChild className="w-full">
+                      <Button asChild variant="default" className="w-full">
                         <Link href={`/providers/${p.slug}`}>
                           View Profile &amp; Book
                           <ArrowRight className="h-4 w-4" />
@@ -327,31 +323,27 @@ function ExploreInner() {
                   key={s.id}
                   fullWidth
                   height={232}
-                  radius={16}
-                  background="#FFFFFF"
-                  color="#19231D"
-                  shadowColor="#19231D"
-                  shadowOpacity={0.07}
-                  tiltMax={6}
-                  glareOpacity={0.09}
+                  radius={20}
+                  tiltMax={5}
+                  glareOpacity={0.12}
                   ariaLabel={`${s.name} service card. Flip to select a slot.`}
                   front={
-                    <div className="flex h-full flex-col justify-between p-6">
+                    <div className="flex h-full flex-col justify-between rounded-[20px] p-6">
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between">
                           <Badge variant="outline">{s.category}</Badge>
-                          <span className="font-semibold text-sm text-[#234B38]">
+                          <span className="text-sm font-semibold text-accent">
                             {formatCurrency(s.price_cents, s.currency)}
                           </span>
                         </div>
-                        <h2 className="text-base font-semibold text-[#19231D]">{s.name}</h2>
-                        <p className="text-xs text-[#737D76]">
-                          {s.provider?.business_name} • {s.provider?.city || 'Local'}
+                        <h2 className="text-base font-semibold text-foreground">{s.name}</h2>
+                        <p className="text-xs text-muted-foreground">
+                          {s.provider?.business_name} • {s.provider?.city || 'India'}
                         </p>
                       </div>
-                      <div className="flex items-center justify-between border-t border-[#E7EAE6] pt-3 text-xs text-[#737D76]">
+                      <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5" />
+                          <Clock className="h-3.5 w-3.5 text-accent" />
                           {s.duration_minutes} minutes
                         </span>
                         <span className="inline-flex items-center gap-1">
@@ -362,19 +354,16 @@ function ExploreInner() {
                     </div>
                   }
                   back={
-                    <div className="flex h-full flex-col justify-between bg-[#234B38] p-6 text-white">
+                    <div className="flex h-full flex-col justify-between rounded-[20px] bg-[#111116] p-6 text-white">
                       <div className="space-y-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#DDE8DF]">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-300">
                           {s.provider?.business_name}
                         </span>
-                        <p className="text-sm leading-relaxed text-[#DDE8DF] line-clamp-3">
+                        <p className="line-clamp-3 text-sm leading-relaxed text-zinc-200">
                           {s.description || 'Reserve a dedicated open time slot online.'}
                         </p>
                       </div>
-                      <Button
-                        asChild
-                        className="w-full bg-white text-[#193B2A] hover:bg-[#DDE8DF]"
-                      >
+                      <Button asChild variant="mint" className="w-full">
                         <Link href={`/providers/${s.provider?.slug ?? s.provider_id}?service=${s.id}`}>
                           Select Slot
                           <ArrowRight className="h-4 w-4" />
@@ -390,11 +379,11 @@ function ExploreInner() {
       </Tabs>
 
       {/* Compact container-mode ScrollExpand for business onboarding */}
-      <div className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white h-[320px]">
+      <div className="h-[320px] overflow-hidden rounded-3xl border border-border bg-[#09090D] shadow-calm">
         <ScrollExpand
           src="/images/queueless-about-stage.svg"
           alt="QueueLess provider calendar stage"
-          title="Own a local studio?"
+          title="Own a local studio in India?"
           scrollHint="Scroll inside frame"
           startWidth={62}
           startHeight={72}
@@ -405,14 +394,14 @@ function ExploreInner() {
           holdDistance={0.25}
           overlayScrim={0.55}
         >
-          <div className="space-y-3 text-white max-w-lg">
-            <h2 className="font-display text-2xl sm:text-3xl font-medium">
+          <div className="max-w-lg space-y-3 text-white">
+            <h2 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl">
               List your services on QueueLess.
             </h2>
-            <p className="text-xs sm:text-sm text-[#DDE8DF]">
-              Accept online bookings without losing control of your working hours.
+            <p className="text-xs text-zinc-200 sm:text-sm">
+              Accept online bookings without losing control of your IST working hours.
             </p>
-            <Button className="bg-white text-[#193B2A] hover:bg-[#DDE8DF]" asChild>
+            <Button variant="mint" asChild>
               <Link href="/register?role=provider">Join as a provider</Link>
             </Button>
           </div>
@@ -424,7 +413,7 @@ function ExploreInner() {
 
 export default function ExplorePage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm text-[#737D76]">Loading marketplace...</div>}>
+    <Suspense fallback={<div className="p-10 text-center text-sm text-muted-foreground">Loading marketplace...</div>}>
       <ExploreInner />
     </Suspense>
   );

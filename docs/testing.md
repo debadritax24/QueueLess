@@ -9,7 +9,7 @@ QueueLess uses a multi-layered verification strategy covering business rules, AP
 3. **Database & Concurrency Tests:** Simultaneous `Promise.all` booking stress tests verifying the `btree_gist` exclusion constraint and atomic RPCs under race conditions.
 4. **Frontend Component & E2E Tests (Playwright / React Testing Library):** Booking calendar UI, loading/error/empty states, responsive breakpoints, and multi-role journeys.
 
-> **Current Status:** Backend unit, API integration, and concurrency race suites implemented and verified (`11/11` passing with Vitest + Supertest against `InMemoryDataStore`). Frontend production build & strict type/lint verification passed (`20/20` Next.js static/dynamic pages). Live Supabase database E2E verification pending environment `.env` configuration.
+> **Current Status:** Backend unit, API integration, and concurrency race suites implemented and verified (`11/11` passing with Vitest + Supertest against `InMemoryDataStore`). Frontend production build & strict type/lint verification passed (`24/24` Next.js static/dynamic routes). HTTP production server smoke checks passed (`HTTP 200` on 9 public/auth/provider routes, `HTTP 307` middleware redirects on 3 protected routes, `HTTP 200` on `/api/v1/health`). Live Supabase database E2E verification pending secret `SUPABASE_SERVICE_ROLE_KEY` configuration in `.env`.
 
 ---
 
@@ -84,4 +84,6 @@ QueueLess uses a multi-layered verification strategy covering business rules, AP
 | 2026-11-27 | Backend Typecheck & Build (`tsc`) | 1 | 1 | 0 | `tsc --noEmit` & `tsc -p tsconfig.json` |
 | 2026-11-27 | Frontend Typecheck, Lint & Prod Build (`next build`) | 1 | 1 | 0 | `tsc --noEmit`, ESLint (`0` warnings/errors), and Next.js 15 App Router build (`24/24` pages) |
 | 2026-11-27 | Frontend SSR/Static Route Smoke Check (`next start`) | 9 | 9 | 0 | Verified HTTP `200` on `/`, `/explore`, `/providers/harbor-care-dental`, `/login`, `/register`, `/about`, `/contact`, `/privacy`, `/terms` |
-| *Pending `.env` setup* | Live Supabase RPC & Playwright E2E | — | — | — | Requires Supabase URL & keys in `.env` |
+| 2026-12-10 | Full Regression Suite (`typecheck`, `lint`, `test`, `build`) | 4 | 4 | 0 | `tsc --noEmit`, `eslint` (`0` warnings/errors), Vitest (`11/11` passing), `next build` (`24/24` routes) |
+| 2026-12-10 | Production HTTP Smoke Check (`next start -p 3010`, Express `:4010`) | 13 | 13 | 0 | HTTP `200` (`0` error hits) on 9 public/auth/provider routes including `/providers/indiranagar-dental-studio`; expected HTTP `307` redirects on `/dashboard/appointments`, `/provider`, `/admin`; HTTP `200` on `/api/v1/health` (`database: not_configured_or_unreachable` inside network-isolated sandbox) |
+| *Pending `.env` setup* | Live Supabase RPC & Playwright E2E | — | — | — | Requires Secret `SUPABASE_SERVICE_ROLE_KEY` in `.env` & Chromium Playwright install; push `004_india_defaults.sql` via `npm run db:push` |

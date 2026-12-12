@@ -15,7 +15,7 @@ const LINKS = [
 export function AdminNav() {
   const pathname = usePathname();
   return (
-    <div className="flex flex-wrap gap-2 border-b pb-4">
+    <div className="flex flex-wrap gap-2 border-b border-border pb-4">
       {LINKS.map((item) => {
         const Icon = item.icon;
         const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
@@ -23,10 +23,10 @@ export function AdminNav() {
           <Link
             key={item.href}
             href={item.href}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
               active
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-card border text-muted-foreground hover:text-foreground'
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'border border-border bg-card text-muted-foreground hover:text-foreground hover:border-input'
             }`}
           >
             <Icon className="h-4 w-4" />

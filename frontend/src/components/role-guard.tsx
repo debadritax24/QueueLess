@@ -40,8 +40,8 @@ export function RoleGuard({
       <div className="mx-auto max-w-xl px-4 py-16">
         <Card>
           <CardContent className="p-8 text-center space-y-3">
-            <ShieldAlert className="mx-auto h-8 w-8 text-amber-600" />
-            <h2 className="text-lg font-semibold">Supabase Configuration Needed</h2>
+            <ShieldAlert className="mx-auto h-8 w-8 text-amber-600 dark:text-amber-400" />
+            <h2 className="text-lg font-semibold text-foreground">Supabase Configuration Needed</h2>
             <p className="text-sm text-muted-foreground">
               Add your Supabase project keys to the root <code>.env</code> file to access
               authenticated dashboards.
@@ -64,10 +64,10 @@ export function RoleGuard({
       <div className="mx-auto max-w-xl px-4 py-16">
         <Card>
           <CardContent className="p-8 text-center space-y-3">
-            <ShieldAlert className="mx-auto h-8 w-8 text-rose-600" />
-            <h2 className="text-lg font-semibold">Access Restricted</h2>
+            <ShieldAlert className="mx-auto h-8 w-8 text-rose-600 dark:text-rose-400" />
+            <h2 className="text-lg font-semibold text-foreground">Access Restricted</h2>
             <p className="text-sm text-muted-foreground">
-              Your account role (<strong className="capitalize">{profile.role}</strong>) does not have
+              Your account role (<strong className="capitalize text-foreground">{profile.role}</strong>) does not have
               permission to view this section.
             </p>
             <Button asChild>

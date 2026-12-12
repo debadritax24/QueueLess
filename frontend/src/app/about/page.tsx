@@ -25,54 +25,52 @@ export default function AboutPage() {
         useWindowScroll
       >
         <div className="mx-auto max-w-2xl space-y-4 text-white">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#DDE8DF]">
-            About QueueLess
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-300">
+            About QueueLess India
           </p>
-          <h1 className="font-display text-3xl sm:text-5xl font-medium tracking-[-0.02em]">
-            Built for neighborhood service businesses.
+          <h1 className="font-serif text-3xl font-normal tracking-[-0.02em] sm:text-5xl">
+            Built for Indian neighborhood service businesses.
           </h1>
-          <p className="text-sm sm:text-base leading-relaxed text-[#DDE8DF]">
-            QueueLess replaces scattered phone calls, chats, and manual spreadsheets with truthful
-            availability and conflict-free online booking.
+          <p className="text-sm leading-relaxed text-zinc-200 sm:text-base">
+            QueueLess replaces scattered phone calls, WhatsApp chats, and manual registers with
+            truthful IST availability and conflict-free online booking.
           </p>
         </div>
       </ScrollExpand>
 
-      <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 space-y-10">
+      <div className="mx-auto max-w-5xl space-y-10 px-4 py-14 sm:px-6">
         <div className="grid gap-6 sm:grid-cols-2">
           <FlipCard
             fullWidth
             height={220}
-            radius={16}
-            background="#FFFFFF"
-            color="#19231D"
-            shadowColor="#19231D"
-            shadowOpacity={0.07}
-            tiltMax={6}
-            glareOpacity={0.1}
+            radius={20}
+            tiltMax={5}
+            glareOpacity={0.12}
             ariaLabel="For customers card. Flip for details."
             front={
-              <div className="flex h-full flex-col justify-between p-6">
+              <div className="flex h-full flex-col justify-between rounded-[20px] p-6">
                 <div className="flex items-center justify-between">
                   <span className="type-label">For Customers</span>
-                  <RotateCw className="h-3.5 w-3.5 text-[#737D76]" />
+                  <RotateCw className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
                 <div className="space-y-2">
-                  <h2 className="text-xl font-semibold text-[#19231D]">Discover &amp; book calmly</h2>
-                  <p className="text-sm leading-relaxed text-[#737D76]">
-                    Compare approved local businesses, prices, and open time slots in seconds.
+                  <h2 className="font-serif text-2xl font-normal text-foreground">
+                    Discover &amp; book calmly
+                  </h2>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    Compare approved local businesses, ₹ prices, and open time slots in seconds.
                   </p>
                 </div>
               </div>
             }
             back={
-              <div className="flex h-full flex-col justify-between bg-[#EEF1ED] p-6">
-                <ul className="space-y-2 text-xs sm:text-sm text-[#19231D]">
-                  <li>✓ Real-time open slots in provider timezone</li>
+              <div className="flex h-full flex-col justify-between rounded-[20px] bg-surface-warm p-6">
+                <ul className="space-y-2 text-xs text-foreground/85 sm:text-sm">
+                  <li>✓ Real-time open slots in IST (Asia/Kolkata)</li>
                   <li>✓ Reschedule or cancel cleanly with instant slot release</li>
                   <li>✓ Full status timeline for every booking</li>
                 </ul>
-                <Button size="sm" asChild>
+                <Button size="sm" variant="default" asChild>
                   <Link href="/explore">
                     Explore services <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
@@ -84,36 +82,34 @@ export default function AboutPage() {
           <FlipCard
             fullWidth
             height={220}
-            radius={16}
-            background="#FFFFFF"
-            color="#19231D"
-            shadowColor="#19231D"
-            shadowOpacity={0.07}
-            tiltMax={6}
-            glareOpacity={0.1}
+            radius={20}
+            tiltMax={5}
+            glareOpacity={0.12}
             ariaLabel="For businesses card. Flip for details."
             front={
-              <div className="flex h-full flex-col justify-between p-6">
+              <div className="flex h-full flex-col justify-between rounded-[20px] p-6">
                 <div className="flex items-center justify-between">
                   <span className="type-label">For Small Businesses</span>
-                  <RotateCw className="h-3.5 w-3.5 text-[#737D76]" />
+                  <RotateCw className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
                 <div className="space-y-2">
-                  <h2 className="text-xl font-semibold text-[#19231D]">Own your daily calendar</h2>
-                  <p className="text-sm leading-relaxed text-[#737D76]">
-                    Configure services, buffer intervals, weekly shifts, and holiday closures.
+                  <h2 className="font-serif text-2xl font-normal text-foreground">
+                    Own your daily calendar
+                  </h2>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    Configure services, buffer intervals, weekly shifts, and festival closures.
                   </p>
                 </div>
               </div>
             }
             back={
-              <div className="flex h-full flex-col justify-between bg-[#234B38] p-6 text-white">
-                <ul className="space-y-2 text-xs sm:text-sm text-[#DDE8DF]">
+              <div className="flex h-full flex-col justify-between rounded-[20px] bg-[#111116] p-6 text-white">
+                <ul className="space-y-2 text-xs text-zinc-200 sm:text-sm">
                   <li>✓ Zero overlapping double bookings at DB level</li>
                   <li>✓ Accept, reject, or auto-confirm incoming requests</li>
                   <li>✓ Admin verification &amp; moderation built in</li>
                 </ul>
-                <Button size="sm" className="bg-white text-[#193B2A] hover:bg-[#DDE8DF]" asChild>
+                <Button size="sm" variant="mint" asChild>
                   <Link href="/register?role=provider">
                     Join as a provider <ArrowRight className="h-3.5 w-3.5" />
                   </Link>

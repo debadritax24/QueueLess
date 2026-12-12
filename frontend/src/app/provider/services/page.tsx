@@ -60,7 +60,7 @@ export default function ProviderServicesPage() {
     setDescription('');
     setDuration(30);
     setBuffer(0);
-    setPriceDollars('50.00');
+    setPriceDollars('499.00');
     setIsActive(true);
     setDialogOpen(true);
   };
@@ -206,7 +206,7 @@ export default function ProviderServicesPage() {
                 <Input required value={category} onChange={(e) => setCategory(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label>Price (USD)</Label>
+                <Label>Price (INR)</Label>
                 <Input
                   type="number"
                   step="0.01"

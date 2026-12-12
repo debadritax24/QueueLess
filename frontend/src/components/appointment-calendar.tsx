@@ -48,7 +48,7 @@ export function AppointmentCalendar({
     return list;
   }, [cursor]);
 
-  const monthLabel = new Intl.DateTimeFormat('en-US', {
+  const monthLabel = new Intl.DateTimeFormat('en-IN', {
     month: 'long',
     year: 'numeric',
   }).format(new Date(cursor.year, cursor.month, 1));
@@ -59,7 +59,7 @@ export function AppointmentCalendar({
   };
 
   return (
-    <div className="rounded-xl border bg-card p-4">
+    <div className="rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-calm">
       <div className="mb-3 flex items-center justify-between">
         <Button type="button" variant="ghost" size="icon" onClick={() => shiftMonth(-1)}>
           <ChevronLeft className="h-4 w-4" />
@@ -92,13 +92,13 @@ export function AppointmentCalendar({
               disabled={isPast}
               onClick={() => onSelectDate(cell.iso)}
               className={cn(
-                'relative flex h-9 flex-col items-center justify-center rounded-md text-xs font-medium transition-colors',
+                'relative flex h-9 flex-col items-center justify-center rounded-lg text-xs font-medium transition-colors',
                 isSelected
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-primary text-primary-foreground font-semibold'
                   : isPast
-                  ? 'text-muted-foreground/40 cursor-not-allowed'
-                  : 'hover:bg-accent text-foreground',
-                cell.iso === todayIso && !isSelected && 'border border-primary/50'
+                  ? 'text-muted-foreground/35 cursor-not-allowed'
+                  : 'hover:bg-secondary text-foreground',
+                cell.iso === todayIso && !isSelected && 'border border-accent/50'
               )}
             >
               <span>{cell.day}</span>
@@ -106,7 +106,7 @@ export function AppointmentCalendar({
                 <span
                   className={cn(
                     'mt-0.5 h-1 w-1 rounded-full',
-                    isSelected ? 'bg-primary-foreground' : 'bg-primary'
+                    isSelected ? 'bg-primary-foreground' : 'bg-accent'
                   )}
                 />
               )}

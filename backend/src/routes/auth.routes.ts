@@ -28,7 +28,7 @@ const providerOnboardingSchema = z.object({
     .string()
     .trim()
     .refine((tz) => DateTime.now().setZone(tz).isValid, 'Invalid IANA timezone')
-    .default('UTC'),
+    .default('Asia/Kolkata'),
   auto_confirm_bookings: z.boolean().default(false),
 });
 

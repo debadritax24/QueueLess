@@ -77,17 +77,21 @@ function LoginFormInner() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-md items-center px-4 py-12">
+    <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-md items-center px-4 py-16">
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>Sign in to QueueLess</CardTitle>
-          <CardDescription>Access your appointments, provider studio, or admin console.</CardDescription>
+          <CardTitle className="font-serif text-3xl font-normal tracking-tight">
+            Sign in to QueueLess
+          </CardTitle>
+          <CardDescription>
+            Access your appointments, provider studio, or admin console.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="you@example.com" {...register('email')} />
+              <Input id="email" type="email" placeholder="you@example.in" {...register('email')} />
               {errors.email && <p className="text-xs text-rose-600">{errors.email.message}</p>}
             </div>
 
@@ -97,13 +101,13 @@ function LoginFormInner() {
               {errors.password && <p className="text-xs text-rose-600">{errors.password.message}</p>}
             </div>
 
-            <Button type="submit" className="w-full" disabled={submitting || !configured}>
+            <Button type="submit" variant="default" className="w-full" disabled={submitting || !configured}>
               {submitting ? 'Signing in...' : 'Sign in'}
             </Button>
 
             <p className="text-center text-sm text-muted-foreground">
               New to QueueLess?{' '}
-              <Link href="/register" className="font-medium text-primary hover:underline">
+              <Link href="/register" className="font-medium text-accent hover:underline">
                 Create an account
               </Link>
             </p>

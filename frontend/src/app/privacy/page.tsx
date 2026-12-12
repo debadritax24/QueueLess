@@ -4,10 +4,10 @@ export default function PrivacyPage() {
       <div className="space-y-2">
         <p className="type-label">Legal</p>
         <h1 className="type-page-heading">Privacy Policy</h1>
-        <p className="type-small">Last updated: November 2026</p>
+        <p className="type-small">Last updated: December 2026</p>
       </div>
 
-      <div className="space-y-4 text-sm leading-relaxed text-[#737D76]">
+      <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
         <p>
           QueueLess collects only the account, profile, and appointment details necessary to
           coordinate bookings between customers and verified service providers.

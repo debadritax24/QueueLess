@@ -28,6 +28,7 @@ export interface ScrollExpandProps extends React.HTMLAttributes<HTMLDivElement> 
   overlayScrim?: number;
   useWindowScroll?: boolean;
   enabled?: boolean;
+  contentAlwaysVisible?: boolean;
   children?: React.ReactNode;
 }
 
@@ -49,6 +50,7 @@ export default function ScrollExpand({
   overlayScrim = 0.45,
   useWindowScroll = false,
   enabled = true,
+  contentAlwaysVisible = false,
   children,
   className = '',
   style,
@@ -76,6 +78,7 @@ export default function ScrollExpand({
     overlayScrim,
     useWindowScroll,
     enabled,
+    contentAlwaysVisible,
   });
 
   propsRef.current = {
@@ -90,6 +93,7 @@ export default function ScrollExpand({
     overlayScrim,
     useWindowScroll,
     enabled,
+    contentAlwaysVisible,
   };
 
   const applyProgress = useCallback((p: number) => {
@@ -108,7 +112,11 @@ export default function ScrollExpand({
 
     media.style.transform = `scale(${c.mediaZoom + (1 - c.mediaZoom) * e})`;
 
-    if (scrimRef.current) scrimRef.current.style.opacity = `${c.overlayScrim * e}`;
+    if (scrimRef.current) {
+      scrimRef.current.style.opacity = c.contentAlwaysVisible
+        ? `${c.overlayScrim}`
+        : `${c.overlayScrim * e}`;
+    }
 
     if (titleRef.current) {
       const out = smoothstep(0.4, 0.88, p);
@@ -123,9 +131,14 @@ export default function ScrollExpand({
     }
 
     if (overlayRef.current) {
-      const inn = smoothstep(0.68, 1, p);
-      overlayRef.current.style.opacity = `${inn}`;
-      overlayRef.current.style.transform = `translate3d(0, ${18 * (1 - inn)}px, 0)`;
+      if (c.contentAlwaysVisible) {
+        overlayRef.current.style.opacity = '1';
+        overlayRef.current.style.transform = 'none';
+      } else {
+        const inn = smoothstep(0.68, 1, p);
+        overlayRef.current.style.opacity = `${inn}`;
+        overlayRef.current.style.transform = `translate3d(0, ${18 * (1 - inn)}px, 0)`;
+      }
     }
   }, []);
 
@@ -145,10 +158,20 @@ export default function ScrollExpand({
 
     const measure = () => {
       const c = propsRef.current;
-      stageH = c.useWindowScroll ? window.innerHeight : root.clientHeight;
-      if (stageH <= 0) return;
-      stage.style.height = `${stageH}px`;
-      track.style.height = `${stageH * (1 + Math.max(0, c.scrollDistance) + Math.max(0, c.holdDistance))}px`;
+      const baseH = c.useWindowScroll ? window.innerHeight : root.clientHeight;
+      if (baseH <= 0) return;
+
+      if (c.contentAlwaysVisible && overlayRef.current) {
+        const contentH = overlayRef.current.scrollHeight;
+        stageH = Math.max(baseH, contentH + 32);
+        stage.style.minHeight = `${stageH}px`;
+        stage.style.height = 'auto';
+        track.style.height = `${stageH + baseH * Math.max(0, c.scrollDistance) + baseH * Math.max(0, c.holdDistance)}px`;
+      } else {
+        stageH = baseH;
+        stage.style.height = `${stageH}px`;
+        track.style.height = `${stageH * (1 + Math.max(0, c.scrollDistance) + Math.max(0, c.holdDistance))}px`;
+      }
 
       const w = root.clientWidth || stageH;
       stage.style.setProperty('--se-title-size', `${clamp(w * 0.065, 22, 72)}px`);
@@ -157,7 +180,8 @@ export default function ScrollExpand({
     const readProgress = () => {
       const c = propsRef.current;
       if (!c.enabled || reduceMotion) return 1;
-      const span = stageH * Math.max(0.01, c.scrollDistance);
+      const baseH = c.useWindowScroll ? window.innerHeight : root.clientHeight;
+      const span = Math.max(1, baseH * Math.max(0.01, c.scrollDistance));
       if (c.useWindowScroll) {
         const top = track.getBoundingClientRect().top;
         return clamp(-top / span, 0, 1);
@@ -210,6 +234,7 @@ export default function ScrollExpand({
     window.addEventListener('resize', onResize);
     const ro = new ResizeObserver(onResize);
     ro.observe(root);
+    if (overlayRef.current) ro.observe(overlayRef.current);
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
@@ -256,7 +281,12 @@ export default function ScrollExpand({
             )}
             <div ref={scrimRef} className="scroll-expand__scrim" />
             {children ? (
-              <div ref={overlayRef} className="scroll-expand__overlay">
+              <div
+                ref={overlayRef}
+                className={`scroll-expand__overlay ${
+                  contentAlwaysVisible ? 'scroll-expand__overlay--flow' : ''
+                }`}
+              >
                 {children}
               </div>
             ) : null}

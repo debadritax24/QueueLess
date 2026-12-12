@@ -40,7 +40,9 @@ export default function ProviderDashboardPage() {
   const [city, setCity] = useState('');
   const [phone, setPhone] = useState('');
   const [timezone, setTimezone] = useState(
-    typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' : 'UTC'
+    typeof Intl !== 'undefined'
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'
+      : 'Asia/Kolkata'
   );
   const [autoConfirm, setAutoConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -133,7 +135,7 @@ export default function ProviderDashboardPage() {
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value as ProviderCategory)}
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      className="flex h-10 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                     >
                       <option value="clinic">Clinic</option>
                       <option value="salon">Salon</option>
@@ -201,7 +203,7 @@ export default function ProviderDashboardPage() {
             </div>
 
             {provider.approval_status !== 'approved' && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                 Your provider account status is currently{' '}
                 <strong className="capitalize">{provider.approval_status}</strong>. You can configure
                 your services and working schedule now; customers can discover and book once an

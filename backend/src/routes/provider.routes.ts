@@ -33,7 +33,7 @@ const createServiceSchema = z.object({
   duration_minutes: z.coerce.number().int().min(5).max(480),
   buffer_minutes: z.coerce.number().int().min(0).max(120).default(0),
   price_cents: z.coerce.number().int().min(0),
-  currency: z.string().trim().length(3).toUpperCase().default('USD'),
+  currency: z.string().trim().length(3).toUpperCase().default('INR'),
   is_active: z.boolean().default(true),
 });
 

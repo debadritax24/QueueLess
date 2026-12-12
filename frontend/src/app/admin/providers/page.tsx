@@ -98,7 +98,7 @@ export default function AdminProvidersPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-10 rounded-md border bg-background px-3 text-sm"
+            className="h-10 rounded-xl border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           >
             <option value="all">All Approval Statuses</option>
             <option value="pending">Pending Review</option>

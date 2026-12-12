@@ -1,11 +1,22 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronDown, LayoutDashboard, LogOut, Menu, Settings, User, X } from 'lucide-react';
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Moon,
+  Settings,
+  Sun,
+  User,
+  X,
+} from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { BrandLogo } from '@/components/shared/brand-logo';
+import { useTheme } from '@/components/theme-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,17 +26,29 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { NAV_PUBLIC_LINKS } from '@/lib/constants';
+import { cn } from '@/lib/utils';
 
 export function Navbar() {
   const { profile, signOut } = useAuth();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { theme, toggleTheme, mounted } = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
+  const isHome = pathname === '/';
+  const overDarkHero = isHome && !scrolled && !menuOpen;
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const handleLogout = async () => {
     await signOut();
-    setMobileOpen(false);
+    setMenuOpen(false);
     router.push('/login');
   };
 
@@ -36,60 +59,149 @@ export function Navbar() {
       ? { href: '/provider', label: 'Provider Studio' }
       : { href: '/dashboard/appointments', label: 'My Appointments' };
 
+  const navLinkClass = cn(
+    'inline-flex items-center gap-1 text-[13px] font-medium transition-colors focus:outline-none',
+    overDarkHero
+      ? 'text-white/85 hover:text-white'
+      : 'text-muted-foreground hover:text-foreground'
+  );
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E7EAE6] bg-[#F7F8F6]/90 backdrop-blur-md">
+    <header
+      className={cn(
+        isHome ? 'fixed top-0 inset-x-0' : 'sticky top-0',
+        'z-50 transition-all duration-300',
+        overDarkHero
+          ? 'border-b border-transparent bg-transparent'
+          : 'border-b border-border/70 bg-white/85 dark:bg-[#09090B]/85 backdrop-blur-xl'
+      )}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-8">
-          <BrandLogo />
+        {/* Left: Geometric Logo */}
+        <BrandLogo inverted={overDarkHero} />
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Primary navigation">
-            {NAV_PUBLIC_LINKS.map((link) => {
-              const active = link.href === '/explore' && pathname.startsWith('/explore');
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#234B38] ${
-                    active
-                      ? 'bg-[#EEF1ED] text-[#19231D]'
-                      : 'text-[#737D76] hover:bg-[#EEF1ED]/70 hover:text-[#19231D]'
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-            {profile && (
-              <Link
-                href={roleDestination.href}
-                className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  pathname.startsWith(roleDestination.href)
-                    ? 'bg-[#DDE8DF] text-[#193B2A]'
-                    : 'text-[#234B38] hover:bg-[#DDE8DF]/60'
-                }`}
-              >
-                {roleDestination.label}
-              </Link>
+        {/* Center: 4 Editorial Navigation Links matching reference */}
+        <nav className="hidden md:flex items-center gap-7" aria-label="Primary navigation">
+          <DropdownMenu>
+            <DropdownMenuTrigger className={navLinkClass}>
+              Personal <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-52">
+              <DropdownMenuItem onSelect={() => router.push('/explore')}>
+                Explore Marketplace
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push('/explore?sort=duration_asc')}>
+                Quickest Appointments
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push('/dashboard/appointments')}>
+                My Appointments
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push('/dashboard/profile')}>
+                Profile &amp; Timezone
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger className={navLinkClass}>
+              Business <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-52">
+              <DropdownMenuItem onSelect={() => router.push('/provider')}>
+                Provider Studio
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push('/provider/services')}>
+                Manage Services
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push('/provider/availability')}>
+                Weekly Shifts &amp; Holidays
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => router.push('/register?role=provider')}>
+                List Your Business
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Link href="/#pricing" className={navLinkClass}>
+            Pricing
+          </Link>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger className={navLinkClass}>
+              Company <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-48">
+              <DropdownMenuItem onSelect={() => router.push('/about')}>
+                About QueueLess
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push('/#features')}>
+                Platform Features
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push('/#blog')}>
+                Editorial Blog
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push('/contact')}>
+                Contact Us
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => router.push('/admin')}>
+                Admin Console
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </nav>
+
+        {/* Right: Theme Toggle + Auth Pills */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={mounted && theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={mounted && theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className={cn(
+              'inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              overDarkHero
+                ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                : 'border-border bg-secondary/70 text-foreground hover:bg-secondary'
             )}
-          </nav>
-        </div>
+          >
+            {mounted && theme === 'dark' ? (
+              <Sun className="h-3.5 w-3.5" />
+            ) : (
+              <Moon className="h-3.5 w-3.5" />
+            )}
+          </button>
 
-        <div className="hidden md:flex items-center gap-2.5">
           {profile ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="gap-2 pr-2.5">
-                  <User className="h-4 w-4 text-[#234B38]" />
-                  <span className="max-w-[140px] truncate">{profile.full_name}</span>
-                  <Badge variant="sage" className="capitalize">
+                <button
+                  type="button"
+                  className={cn(
+                    'inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors',
+                    overDarkHero
+                      ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                      : 'border-border bg-card text-foreground hover:bg-secondary'
+                  )}
+                >
+                  <User className="h-3.5 w-3.5 opacity-80" />
+                  <span className="max-w-[105px] truncate">{profile.full_name}</span>
+                  <Badge
+                    variant="secondary"
+                    className={cn(
+                      'hidden sm:inline-flex capitalize px-1.5 py-0 text-[10px]',
+                      overDarkHero && 'bg-white/20 text-white border-transparent'
+                    )}
+                  >
                     {profile.role}
                   </Badge>
-                  <ChevronDown className="h-3.5 w-3.5 text-[#737D76]" />
-                </Button>
+                  <ChevronDown className="h-3 w-3 opacity-70" />
+                </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="w-52">
                 <DropdownMenuItem onSelect={() => router.push(roleDestination.href)}>
-                  <LayoutDashboard className="h-4 w-4 text-[#234B38]" />
+                  <LayoutDashboard className="h-4 w-4 text-accent" />
                   {roleDestination.label}
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -99,78 +211,131 @@ export function Navbar() {
                     )
                   }
                 >
-                  <Settings className="h-4 w-4 text-[#737D76]" />
+                  <Settings className="h-4 w-4 text-muted-foreground" />
                   Account settings
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={handleLogout} className="text-rose-700 focus:text-rose-700">
+                <DropdownMenuItem
+                  onSelect={handleLogout}
+                  className="text-rose-600 dark:text-rose-400 focus:text-rose-700"
+                >
                   <LogOut className="h-4 w-4" />
                   Sign out
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <>
-              <Button variant="ghost" asChild>
-                <Link href="/login">Login</Link>
-              </Button>
-              <Button asChild>
-                <Link href="/register">Get started</Link>
-              </Button>
-            </>
+            <div className="hidden sm:flex items-center gap-2">
+              <Link
+                href="/login"
+                className={cn(
+                  'inline-flex h-8 items-center justify-center rounded-full px-4 text-xs font-medium transition-all',
+                  overDarkHero
+                    ? 'bg-white/10 text-white border border-white/15 hover:bg-white/20'
+                    : 'bg-primary text-primary-foreground hover:opacity-90'
+                )}
+              >
+                Log in
+              </Link>
+              <Link
+                href="/register"
+                className={cn(
+                  'inline-flex h-8 items-center justify-center rounded-full px-4 text-xs font-medium transition-all',
+                  overDarkHero
+                    ? 'bg-white text-[#101014] hover:bg-white/90'
+                    : 'border border-border bg-card text-foreground hover:bg-secondary'
+                )}
+              >
+                Sign up
+              </Link>
+            </div>
           )}
-        </div>
 
-        <button
-          type="button"
-          className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E7EAE6] bg-white text-[#19231D] hover:bg-[#EEF1ED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#234B38]"
-          onClick={() => setMobileOpen((v) => !v)}
-          aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+          {/* Mobile Drawer Button */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className={cn(
+              'md:hidden inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              overDarkHero
+                ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                : 'border-border bg-card text-foreground hover:bg-secondary'
+            )}
+          >
+            {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
 
-      {mobileOpen && (
-        <div className="md:hidden border-t border-[#E7EAE6] bg-white px-4 py-4 space-y-3">
-          <nav className="flex flex-col space-y-1" aria-label="Mobile navigation">
-            {NAV_PUBLIC_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#19231D] hover:bg-[#EEF1ED]"
-              >
-                {link.label}
-              </Link>
-            ))}
-            {profile && (
-              <Link
-                href={roleDestination.href}
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg bg-[#DDE8DF]/60 px-3 py-2.5 text-sm font-medium text-[#193B2A]"
-              >
-                {roleDestination.label}
-              </Link>
-            )}
-          </nav>
+      {/* Mobile Dropdown Navigation Drawer */}
+      {menuOpen && (
+        <div className="md:hidden border-b border-border bg-card/95 backdrop-blur-xl shadow-elevated">
+          <div className="mx-auto max-w-7xl px-4 py-5 space-y-5">
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Platform
+                </p>
+                <div className="flex flex-col space-y-1">
+                  {[
+                    { href: '/explore', label: 'Explore services' },
+                    { href: '/#features', label: 'Features' },
+                    { href: '/#pricing', label: 'Pricing' },
+                    { href: '/#faq', label: 'FAQ' },
+                    { href: '/#blog', label: 'Blog' },
+                  ].map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMenuOpen(false)}
+                      className="rounded-lg px-2 py-1.5 text-foreground/85 hover:bg-secondary hover:text-foreground"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
 
-          <div className="border-t border-[#E7EAE6] pt-3 flex flex-col gap-2">
-            {profile ? (
-              <Button variant="outline" onClick={handleLogout} className="justify-start">
-                <LogOut className="h-4 w-4" />
-                Sign out ({profile.full_name})
-              </Button>
-            ) : (
-              <>
-                <Button variant="outline" asChild onClick={() => setMobileOpen(false)}>
-                  <Link href="/login">Login</Link>
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Portals
+                </p>
+                <div className="flex flex-col space-y-1">
+                  {[
+                    { href: '/dashboard/appointments', label: 'Customer Portal' },
+                    { href: '/provider', label: 'Provider Studio' },
+                    { href: '/admin', label: 'Admin Console' },
+                    { href: '/about', label: 'About Us' },
+                    { href: '/contact', label: 'Contact' },
+                  ].map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMenuOpen(false)}
+                      className="rounded-lg px-2 py-1.5 text-foreground/85 hover:bg-secondary hover:text-foreground"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {!profile && (
+              <div className="flex gap-2 border-t border-border pt-4">
+                <Button size="sm" variant="default" className="flex-1" asChild>
+                  <Link href="/login" onClick={() => setMenuOpen(false)}>
+                    Log in
+                  </Link>
                 </Button>
-                <Button asChild onClick={() => setMobileOpen(false)}>
-                  <Link href="/register">Get started</Link>
+                <Button size="sm" variant="outline" className="flex-1" asChild>
+                  <Link href="/register" onClick={() => setMenuOpen(false)}>
+                    Sign up
+                  </Link>
                 </Button>
-              </>
+              </div>
             )}
           </div>
         </div>

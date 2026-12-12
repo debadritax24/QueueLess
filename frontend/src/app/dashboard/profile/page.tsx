@@ -14,7 +14,7 @@ export default function CustomerProfilePage() {
   const { profile, refreshAuth } = useAuth();
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [timezone, setTimezone] = useState('UTC');
+  const [timezone, setTimezone] = useState('Asia/Kolkata');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -77,7 +77,7 @@ export default function CustomerProfilePage() {
                   id="phone"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+1-555-0100"
+                  placeholder="+91 98765 43210"
                 />
               </div>
               <div className="space-y-1.5">

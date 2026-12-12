@@ -163,7 +163,7 @@ export default function ProviderAvailabilityPage() {
                       <select
                         value={w.day_of_week}
                         onChange={(e) => updateWindow(idx, { day_of_week: Number(e.target.value) })}
-                        className="col-span-4 h-9 rounded-md border bg-background px-2 text-xs"
+                        className="col-span-4 h-9 rounded-xl border border-input bg-card px-2 text-xs text-foreground"
                       >
                         {DAY_NAMES.map((day, dIdx) => (
                           <option key={day} value={dIdx}>

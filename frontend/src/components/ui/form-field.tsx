@@ -14,16 +14,16 @@ interface FormFieldProps {
 export function FormField({ id, label, error, hint, className, children }: FormFieldProps) {
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={id} className="text-xs font-medium text-[#19231D]">
+      <Label htmlFor={id} className="text-xs font-medium text-foreground/90">
         {label}
       </Label>
       {children}
       {error ? (
-        <p role="alert" className="text-xs text-rose-700">
+        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-[#737D76]">{hint}</p>
+        <p className="text-xs text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   );
