@@ -1,15 +1,14 @@
 -- ============================================================================
--- QueueLess Sample Seed Script
+-- QueueLess Sample Seed Helpers
 -- ============================================================================
 -- Note: service_providers.user_id references public.profiles(id) -> auth.users(id).
--- Before running this seed script:
---   1. Register or create demo users in Supabase Auth (or run backend/scripts/seed.ts
---      with your SUPABASE_SERVICE_ROLE_KEY to create auth users + seed data automatically!).
---   2. Replace the placeholder UUIDs below if running manually in SQL Editor.
+-- Before running manual SQL helpers:
+--   1. Register users in Supabase Auth (or run `npm run seed` with SEED_* env vars).
+--   2. Replace placeholder UUIDs / emails below if running manually in SQL Editor.
 -- ============================================================================
 
 -- Example manual promotion of an admin user:
--- UPDATE public.profiles SET role = 'admin' WHERE email = 'admin@queueless.app';
+-- UPDATE public.profiles SET role = 'admin' WHERE email = 'admin@yourdomain.com';
 
 -- Example availability template helper for any approved provider:
 -- INSERT INTO public.provider_availability (provider_id, day_of_week, start_time, end_time, is_available)

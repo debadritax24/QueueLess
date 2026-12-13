@@ -51,6 +51,13 @@ export function loadEnv(): AppEnv {
         '[QueueLess API] Warning: Supabase credentials are not yet configured in root .env. Database calls will fail until valid keys are added.'
       );
     } else if (
+      env.SUPABASE_ANON_KEY?.startsWith('sb_secret_') ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.startsWith('sb_secret_')
+    ) {
+      console.error(
+        '[QueueLess Security] Error: SUPABASE_ANON_KEY / NEXT_PUBLIC_SUPABASE_ANON_KEY is set to a secret key (sb_secret_...). Replace it with your Supabase Publishable (sb_publishable_...) or anon JWT key immediately.'
+      );
+    } else if (
       env.SUPABASE_ANON_KEY?.startsWith('sbsb_') ||
       env.SUPABASE_SERVICE_ROLE_KEY?.startsWith('sbsb_')
     ) {

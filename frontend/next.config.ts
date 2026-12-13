@@ -33,10 +33,18 @@ function loadRootPublicEnv(phase: string): Record<string, string> {
     parsed.NEXT_PUBLIC_SUPABASE_URL ||
     '';
 
-  const supabaseAnonKey =
+  const rawSupabaseAnonKey =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     parsed.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     '';
+
+  let supabaseAnonKey = rawSupabaseAnonKey;
+  if (rawSupabaseAnonKey.startsWith('sb_secret_')) {
+    console.error(
+      '[QueueLess Security] Refusing to expose a Supabase secret key (sb_secret_...) via NEXT_PUBLIC_SUPABASE_ANON_KEY. Replace it with your Publishable (sb_publishable_...) or anon JWT key in root .env / Vercel env.'
+    );
+    supabaseAnonKey = '__INVALID_SECRET_KEY_IN_PUBLIC_ENV__';
+  }
 
   return {
     NEXT_PUBLIC_API_URL: apiUrl,

@@ -33,9 +33,17 @@ export async function GET(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (!url || !anonKey || url.includes('your-project-ref') || anonKey.includes('your-supabase')) {
+  if (
+    !url ||
+    !anonKey ||
+    url.includes('your-project-ref') ||
+    anonKey.includes('your-supabase') ||
+    anonKey.startsWith('sbsb_') ||
+    anonKey.startsWith('sb_secret_') ||
+    anonKey === '__INVALID_SECRET_KEY_IN_PUBLIC_ENV__'
+  ) {
     return NextResponse.redirect(
-      loginErrorUrl('Supabase credentials are not configured in root .env yet.')
+      loginErrorUrl('Supabase public anon/publishable credentials are not properly configured in root .env.')
     );
   }
 

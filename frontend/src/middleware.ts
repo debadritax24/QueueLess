@@ -19,7 +19,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (anonKey.startsWith('sbsb_')) {
+  if (anonKey.startsWith('sbsb_') || anonKey.startsWith('sb_secret_') || anonKey === '__INVALID_SECRET_KEY_IN_PUBLIC_ENV__') {
     if (isProtected) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', `${pathname}${search}`);

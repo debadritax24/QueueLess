@@ -11,6 +11,13 @@ export function getSupabaseConfigIssue(): string | null {
     return 'Supabase URL and anon key are not configured in the root .env file yet.';
   }
 
+  if (
+    anonKey.startsWith('sb_secret_') ||
+    anonKey === '__INVALID_SECRET_KEY_IN_PUBLIC_ENV__'
+  ) {
+    return 'NEXT_PUBLIC_SUPABASE_ANON_KEY in root .env is set to a Supabase secret key (sb_secret_...). Secret keys must NEVER be exposed to the browser — replace NEXT_PUBLIC_SUPABASE_ANON_KEY and SUPABASE_ANON_KEY with your Publishable ("sb_publishable_...") or anon JWT key, then restart the server.';
+  }
+
   if (anonKey.startsWith('sbsb_')) {
     return 'NEXT_PUBLIC_SUPABASE_ANON_KEY in root .env starts with "sbsb_" (double "sb" prefix). Replace it with your valid "sb_publishable_..." or JWT anon key and restart the dev server.';
   }

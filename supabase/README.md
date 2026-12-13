@@ -1,16 +1,19 @@
 # Supabase Database Setup — QueueLess
 
-This directory contains the PostgreSQL schema, Row Level Security (RLS) policies, atomic PL/pgSQL RPC functions, and sample seed data for **QueueLess**.
+This directory contains the PostgreSQL schema, Row Level Security (RLS) policies, atomic PL/pgSQL RPC functions, and sample SQL helpers for **QueueLess**.
 
 ## Migration Order
 
 **Fastest Option (Single Script):** Paste `combined_schema.sql` into the Supabase Dashboard **SQL Editor** and run it once.
 
-**Or run step-by-step** in exact numerical order (or via `psql "$DATABASE_URL" -f ...` / Supabase CLI `supabase db push`):
+**Or run step-by-step** in exact numerical order (or via `npm run db:push` / `psql "$DATABASE_URL" -f ...` / Supabase CLI `supabase db push`):
 
 1. `migrations/001_initial_schema.sql` — Extensions (`pgcrypto`, `btree_gist`), custom enums, 8 tables, constraints, indexes, triggers, and GIST slot exclusion constraint.
 2. `migrations/002_rls_policies.sql` — Enables RLS on all tables, defines `is_admin()` and `my_provider_id()` helpers, and applies least-privilege policies + immutable audit trail protection.
 3. `migrations/003_atomic_rpcs.sql` — Transactional RPC functions (`create_appointment_atomic`, `reschedule_appointment_atomic`, `transition_appointment_status_atomic`).
+4. `migrations/004_india_defaults.sql` — Sets default timezone (`Asia/Kolkata`) and currency (`INR`).
+5. `migrations/005_username_support.sql` — Adds unique case-insensitive `username` support on `public.profiles` and updates `handle_new_user()`.
+6. `migrations/006_security_hardening.sql` — Revokes direct `anon`/`authenticated` `EXECUTE` privileges on `SECURITY DEFINER` RPCs so only `service_role` (Express backend) can execute them.
 
 ## Creating an Administrator Account
 
@@ -25,6 +28,6 @@ To promote an existing user to administrator:
    WHERE email = 'admin@yourdomain.com';
    ```
 
-## Sample Seed Data (`seed.sql`)
+## Sample Catalog Seed (`seed.sql` / `npm run seed`)
 
-After creating demo users in Supabase Auth (or replacing the sample UUIDs in `seed.sql` with your auth user IDs), run `seed.sql` to populate approved providers, services, weekly working hours, and sample appointments.
+After creating users in Supabase Auth (or configuring `SEED_*` environment variables for `backend/src/scripts/seed.ts`), run `npm run seed` or adapt `seed.sql` to populate sample providers, services, and weekly working hours.
