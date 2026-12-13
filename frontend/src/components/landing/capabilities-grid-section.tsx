@@ -1,6 +1,5 @@
-import React from "react";
-import Link from "next/link";
-import { cn } from "@/lib/utils";
+import React from 'react';
+import Link from 'next/link';
 import {
   IconCalendarTime,
   IconClockCheck,
@@ -10,65 +9,66 @@ import {
   IconShieldCheck,
   IconStethoscope,
   IconTool,
-} from "@tabler/icons-react";
+} from '@tabler/icons-react';
+import { cn } from '@/lib/utils';
 
-export default function FeaturesSectionDemo() {
+export function CapabilitiesGridSection() {
   const features = [
     {
-      title: "Clinics & Healthcare",
+      title: 'Clinics & Healthcare',
       description:
-        "Dental, physio, and wellness consultations across Indian cities with zero crowded waiting rooms.",
+        'Dental, physio, and wellness consultations across Indian cities with zero crowded waiting rooms.',
       icon: <IconStethoscope className="size-5" stroke={1.75} />,
-      href: "/explore?category=clinic",
+      href: '/explore?category=clinic',
     },
     {
-      title: "Salons & Grooming",
+      title: 'Salons & Grooming',
       description:
-        "Precision haircuts, Ayurvedic scalp care, and studio grooming with built-in turnaround buffers.",
+        'Precision haircuts, Ayurvedic scalp care, and studio grooming with built-in turnaround buffers.',
       icon: <IconCut className="size-5" stroke={1.75} />,
-      href: "/explore?category=salon",
+      href: '/explore?category=salon',
     },
     {
-      title: "Tutors & Coaching",
+      title: 'Tutors & Coaching',
       description:
-        "1-on-1 CBSE, JEE, and interview prep sessions coordinated accurately in IST.",
+        '1-on-1 CBSE, JEE, and interview prep sessions coordinated accurately in IST.',
       icon: <IconSchool className="size-5" stroke={1.75} />,
-      href: "/explore?category=tutor",
+      href: '/explore?category=tutor',
     },
     {
-      title: "Repairs & Mobility",
+      title: 'Repairs & Mobility',
       description:
-        "Verified laptop benches, home appliance checks, and private pilates training slots.",
+        'Verified laptop benches, home appliance checks, and private pilates training slots.',
       icon: <IconTool className="size-5" stroke={1.75} />,
-      href: "/explore?category=repair",
+      href: '/explore?category=repair',
     },
     {
-      title: "Atomic Slot Locking",
+      title: 'Atomic Slot Locking',
       description:
-        "PostgreSQL btree_gist exclusion locks prevent overlapping bookings even under peak traffic.",
+        'PostgreSQL btree_gist exclusion locks prevent overlapping bookings even under peak traffic.',
       icon: <IconLockCheck className="size-5" stroke={1.75} />,
-      href: "/#security",
+      href: '/#security',
     },
     {
-      title: "IST Buffer & Shift Rules",
+      title: 'IST Buffer & Shift Rules',
       description:
-        "Weekly split shifts, cleanup gaps, and festival holiday overrides computed dynamically.",
+        'Weekly split shifts, cleanup gaps, and festival holiday overrides computed dynamically.',
       icon: <IconCalendarTime className="size-5" stroke={1.75} />,
-      href: "/provider/availability",
+      href: '/provider/availability',
     },
     {
-      title: "Instant Slot Reopening",
+      title: 'Instant Slot Reopening',
       description:
-        "Cancelled or rejected appointments release their reserved time window back to customers at once.",
+        'Cancelled or rejected appointments release their reserved time window back to customers at once.',
       icon: <IconClockCheck className="size-5" stroke={1.75} />,
-      href: "/dashboard/appointments",
+      href: '/dashboard/appointments',
     },
     {
-      title: "Admin-Verified Trust",
+      title: 'Admin-Verified Trust',
       description:
-        "Every public provider undergoes approval review, moderation triage, and transparent ₹ pricing.",
+        'Every public provider undergoes approval review, moderation triage, and transparent ₹ pricing.',
       icon: <IconShieldCheck className="size-5" stroke={1.75} />,
-      href: "/about",
+      href: '/about',
     },
   ];
 
@@ -80,9 +80,7 @@ export default function FeaturesSectionDemo() {
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="mx-auto max-w-2xl text-center space-y-3">
           <p className="type-label">Categories &amp; Capabilities</p>
-          <h2 className="type-section-heading">
-            Built for every neighborhood workflow
-          </h2>
+          <h2 className="type-section-heading">Built for every neighborhood workflow</h2>
           <p className="text-sm text-muted-foreground">
             Hover across verticals and scheduling guarantees powered by QueueLess.
           </p>
@@ -90,7 +88,7 @@ export default function FeaturesSectionDemo() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 relative z-10 max-w-7xl mx-auto">
           {features.map((feature, index) => (
-            <Feature key={feature.title} {...feature} index={index} />
+            <CapabilityItem key={feature.title} {...feature} index={index} />
           ))}
         </div>
       </div>
@@ -98,7 +96,7 @@ export default function FeaturesSectionDemo() {
   );
 }
 
-const Feature = ({
+function CapabilityItem({
   title,
   description,
   icon,
@@ -110,17 +108,17 @@ const Feature = ({
   icon: React.ReactNode;
   href: string;
   index: number;
-}) => {
+}) {
   return (
     <Link
       href={href}
       className={cn(
-        "flex flex-col py-7 relative group/feature border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        index < 7 && "border-b",
-        index % 2 === 0 ? "md:border-l md:border-r" : "md:border-r",
-        index < 6 ? "md:border-b" : "md:border-b-0",
-        index === 0 || index === 4 ? "lg:border-l" : "lg:border-l-0",
-        index < 4 ? "lg:border-b" : "lg:border-b-0"
+        'flex flex-col py-7 relative group/feature border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        index < 7 && 'border-b',
+        index % 2 === 0 ? 'md:border-l md:border-r' : 'md:border-r',
+        index < 6 ? 'md:border-b' : 'md:border-b-0',
+        index === 0 || index === 4 ? 'lg:border-l' : 'lg:border-l-0',
+        index < 4 ? 'lg:border-b' : 'lg:border-b-0'
       )}
     >
       {index < 4 && (
@@ -143,4 +141,4 @@ const Feature = ({
       </p>
     </Link>
   );
-};
+}

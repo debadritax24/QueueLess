@@ -54,7 +54,7 @@ describe('Auth Identifier Resolution, Registration Availability & Username Profi
     store.tokens.set('tok-u1', { id: user1Id, email: 'ananya@example.in' });
   });
 
-  it('resolves username case-insensitively and email passthrough via POST /auth/resolve-identifier', async () => {
+  it('resolves username case-insensitively and blocks email enumeration via POST /auth/resolve-identifier', async () => {
     const byUsername = await request(app)
       .post('/api/v1/auth/resolve-identifier')
       .send({ identifier: 'Ananya_Sharma' });
@@ -64,8 +64,8 @@ describe('Auth Identifier Resolution, Registration Availability & Username Profi
     const byEmail = await request(app)
       .post('/api/v1/auth/resolve-identifier')
       .send({ identifier: 'ROHAN@EXAMPLE.IN' });
-    expect(byEmail.status).toBe(200);
-    expect(byEmail.body.data.email).toBe('rohan@example.in');
+    expect(byEmail.status).toBe(400);
+    expect(byEmail.body.error.code).toBe('VALIDATION_ERROR');
 
     const missing = await request(app)
       .post('/api/v1/auth/resolve-identifier')

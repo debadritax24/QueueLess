@@ -3,17 +3,6 @@
 import { createBrowserClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  return Boolean(
-    url &&
-      anonKey &&
-      !url.includes('your-project-ref') &&
-      !anonKey.includes('your-supabase')
-  );
-}
-
 export function getSupabaseConfigIssue(): string | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || '';
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || '';
@@ -27,6 +16,10 @@ export function getSupabaseConfigIssue(): string | null {
   }
 
   return null;
+}
+
+export function isSupabaseConfigured(): boolean {
+  return getSupabaseConfigIssue() === null;
 }
 
 let browserClient: SupabaseClient | null = null;

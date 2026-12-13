@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/components/auth-provider';
+import { useAuth } from '@/components/auth/auth-provider';
 import { getDefaultDashboardPath } from '@/lib/auth';
 
 export default function DashboardIndexRedirect() {

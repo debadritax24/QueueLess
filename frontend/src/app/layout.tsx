@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { AuthProvider } from '@/components/auth-provider';
+import { AuthProvider } from '@/components/auth/auth-provider';
 import { FloatingControls } from '@/components/navigation/floating-controls';
 import { Footer } from '@/components/navigation/footer';
 import { Navbar } from '@/components/navigation/navbar';
-import { ThemeProvider } from '@/components/theme-provider';
-import { ThemedToaster } from '@/components/themed-toaster';
+import { ThemeProvider } from '@/components/providers/theme-provider';
+import { ThemedToaster } from '@/components/providers/themed-toaster';
 import './globals.css';
 
 export const metadata: Metadata = {

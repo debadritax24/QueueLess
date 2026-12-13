@@ -20,8 +20,7 @@ import {
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { useAuth } from '@/components/auth-provider';
-import { DemoAccountsPanel } from '@/components/auth/demo-accounts-panel';
+import { useAuth } from '@/components/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
@@ -29,7 +28,6 @@ import {
   getDefaultDashboardPath,
   resolveLoginEmail,
   sanitizeRedirectPath,
-  type DemoAccountOption,
 } from '@/lib/auth';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -277,15 +275,6 @@ export function SignInCard({
     }
   };
 
-  const handleSelectDemo = (account: DemoAccountOption, password: string) => {
-    setFormError(null);
-    setNeedsConfirmationEmail(null);
-    signInForm.setValue('identifier', account.email, { shouldValidate: true });
-    signInForm.setValue('password', password, { shouldValidate: true });
-    recoveryForm.setValue('email', account.email);
-    toast.info(`Filled ${account.badge} demo credentials (@${account.username}).`);
-  };
-
   const toggleForgetCard = () => {
     const typed = signInForm.getValues('identifier').trim();
     if (typed.includes('@') && !recoveryForm.getValues('email')) {
@@ -475,7 +464,7 @@ export function SignInCard({
         </div>
 
         {forgetOpen && (
-          <div className="mt-3.5 border-t border-border/70 pt-3.5 space-y-3">
+          <div className="mt-3.5 space-y-3 border-t border-border/70 pt-3.5">
             <div
               role="tablist"
               aria-label="Recovery link type"
@@ -594,10 +583,6 @@ export function SignInCard({
           </div>
         )}
       </div>
-
-      {!compact && (
-        <DemoAccountsPanel onSelect={handleSelectDemo} disabled={!configured || submitting} />
-      )}
 
       {/* New Account Section / Button */}
       <div className="space-y-2.5 border-t border-border/70 pt-4">

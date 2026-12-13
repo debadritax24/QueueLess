@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import {
   ExpandableBookingList,
   type ExpandableBookingItem,
-} from '@/components/expandable-card-demo-standard';
+} from '@/components/shared/expandable-booking-list';
 import { MOCK_FEATURED_PROVIDERS } from '@/data/mock-providers';
 import { apiRequest } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';

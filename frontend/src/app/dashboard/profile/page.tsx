@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { useAuth } from '@/components/auth-provider';
-import { RoleGuard } from '@/components/role-guard';
+import { useAuth } from '@/components/auth/auth-provider';
+import { RoleGuard } from '@/components/auth/role-guard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

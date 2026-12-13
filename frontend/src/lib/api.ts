@@ -1,9 +1,31 @@
 import { getSupabaseBrowserClient } from './supabase/client';
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  'http://localhost:4000/api/v1';
+function buildApiUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+
+  // Server-side Next.js functions call the Express service via the Vercel service binding (`BACKEND_URL`).
+  if (typeof window === 'undefined' && process.env.BACKEND_URL) {
+    const boundRoot = process.env.BACKEND_URL.endsWith('/')
+      ? process.env.BACKEND_URL
+      : `${process.env.BACKEND_URL}/`;
+    return new URL(`api/v1${normalizedPath}`, boundRoot).toString();
+  }
+
+  const explicitBase =
+    process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (explicitBase) {
+    const trimmed = explicitBase.endsWith('/')
+      ? explicitBase.slice(0, -1)
+      : explicitBase;
+    return `${trimmed}${normalizedPath}`;
+  }
+
+  if (typeof window !== 'undefined') {
+    return `/api/v1${normalizedPath}`;
+  }
+
+  return `http://localhost:4000/api/v1${normalizedPath}`;
+}
 
 export class ApiClientError extends Error {
   public readonly status: number;
@@ -46,7 +68,7 @@ export async function apiRequest<T>(
     }
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(buildApiUrl(path), {
     ...rest,
     headers: reqHeaders,
     cache: 'no-store',

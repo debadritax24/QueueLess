@@ -39,7 +39,7 @@ export async function resolveLoginEmail(identifier: string): Promise<string> {
     });
     return res.data.email;
   } catch (err) {
-    if (err instanceof ApiClientError && err.status === 404) {
+    if (err instanceof ApiClientError && (err.status === 404 || err.status === 400)) {
       throw new Error('Invalid username or password.');
     }
     throw new Error(
@@ -70,49 +70,3 @@ export async function checkRegistrationAvailability(params: {
     return { emailAvailable: true, usernameAvailable: true };
   }
 }
-
-export interface DemoAccountOption {
-  role: UserRole;
-  badge: string;
-  label: string;
-  username: string;
-  email: string;
-  hint: string;
-}
-
-export const DEMO_ACCOUNT_PASSWORD = 'QueueLess123!';
-
-export const DEMO_ACCOUNTS: readonly DemoAccountOption[] = [
-  {
-    role: 'customer',
-    badge: 'Customer',
-    label: 'Ananya Sharma',
-    username: 'ananya',
-    email: 'customer@queueless.demo',
-    hint: 'Book & manage appointments',
-  },
-  {
-    role: 'provider',
-    badge: 'Provider',
-    label: 'Indiranagar Dental Studio',
-    username: 'kavya_clinic',
-    email: 'clinic@queueless.demo',
-    hint: 'Approved clinic studio',
-  },
-  {
-    role: 'provider',
-    badge: 'Provider',
-    label: 'Bandra Botanics Salon',
-    username: 'rohan_salon',
-    email: 'salon@queueless.demo',
-    hint: 'Auto-confirm salon studio',
-  },
-  {
-    role: 'admin',
-    badge: 'Admin',
-    label: 'Platform Admin',
-    username: 'admin',
-    email: 'admin@queueless.demo',
-    hint: 'Approvals & moderation',
-  },
-] as const;

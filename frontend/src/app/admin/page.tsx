@@ -2,9 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AdminNav } from '@/components/admin-nav';
-import { RoleGuard } from '@/components/role-guard';
-import { ErrorBanner, LoadingCards } from '@/components/state-panels';
+import { RoleGuard } from '@/components/auth/role-guard';
+import { AdminNav } from '@/components/navigation/admin-nav';
+import { ErrorBanner, LoadingCards } from '@/components/shared/state-panels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { apiRequest } from '@/lib/api';

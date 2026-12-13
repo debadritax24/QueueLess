@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'motion/react';
 import { IconArrowRight, IconShieldCheck } from '@tabler/icons-react';
-import { useAuth } from '@/components/auth-provider';
+import { useAuth } from '@/components/auth/auth-provider';
 import { LiquidGlass } from '@/components/ui/liquid-glass';
 
 const GLASS_SHADOW =

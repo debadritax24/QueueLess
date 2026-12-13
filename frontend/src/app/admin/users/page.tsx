@@ -2,10 +2,10 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { AdminNav } from '@/components/admin-nav';
-import { useAuth } from '@/components/auth-provider';
-import { RoleGuard } from '@/components/role-guard';
-import { EmptyState, ErrorBanner, LoadingCards } from '@/components/state-panels';
+import { useAuth } from '@/components/auth/auth-provider';
+import { RoleGuard } from '@/components/auth/role-guard';
+import { AdminNav } from '@/components/navigation/admin-nav';
+import { EmptyState, ErrorBanner, LoadingCards } from '@/components/shared/state-panels';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';

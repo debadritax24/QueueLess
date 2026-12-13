@@ -59,6 +59,14 @@ export function mapDatabaseError(err: unknown): AppError {
     return new AppError(409, 'DUPLICATE_RESOURCE', 'A record with those unique details already exists.');
   }
 
+  if (pgErr?.code === '23503') {
+    return new AppError(404, 'NOT_FOUND', 'The referenced target record does not exist.');
+  }
+
+  if (pgErr?.code === '22P02') {
+    return new AppError(400, 'VALIDATION_ERROR', 'Invalid identifier or input format.');
+  }
+
   if (msg.includes('OUTSIDE_AVAILABILITY')) {
     return new AppError(422, 'OUTSIDE_AVAILABILITY', stripErrorPrefix(msg, 'OUTSIDE_AVAILABILITY'));
   }

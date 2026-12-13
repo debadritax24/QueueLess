@@ -5,13 +5,13 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Calendar, Flag, Globe, MapPin, Phone } from 'lucide-react';
 import { toast } from 'sonner';
-import { AppointmentCalendar } from '@/components/appointment-calendar';
-import { useAuth } from '@/components/auth-provider';
+import { AppointmentCalendar } from '@/components/shared/appointment-calendar';
+import { useAuth } from '@/components/auth/auth-provider';
 import {
   ExpandableBookingList,
   type ExpandableBookingItem,
-} from '@/components/expandable-card-demo-standard';
-import { EmptyState, ErrorBanner } from '@/components/state-panels';
+} from '@/components/shared/expandable-booking-list';
+import { EmptyState, ErrorBanner } from '@/components/shared/state-panels';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,15 +46,18 @@ export default function ProviderBookingPage() {
   const { slug } = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { profile } = useAuth();
+  const { profile, openSignInModal } = useAuth();
 
   const [provider, setProvider] = useState<ServiceProvider | null>(null);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [availability, setAvailability] = useState<AvailabilityWindow[]>([]);
-  const [isDemoPreview, setIsDemoPreview] = useState(false);
+  const [isOfflinePreview, setIsOfflinePreview] = useState(false);
   const [loadingPage, setLoadingPage] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
 
+  const queryServiceParam = searchParams.get('service');
+  const queryServiceRef = useRef<string | null>(queryServiceParam);
+  queryServiceRef.current = queryServiceParam;
   const queryDateParam = searchParams.get('date');
   const validQueryDate =
     queryDateParam && /^\d{4}-\d{2}-\d{2}$/.test(queryDateParam) ? queryDateParam : null;
@@ -88,8 +91,8 @@ export default function ProviderBookingPage() {
         setProvider(res.data.provider);
         setServices(res.data.services);
         setAvailability(res.data.availability);
-        setIsDemoPreview(false);
-        const querySvc = searchParams.get('service');
+        setIsOfflinePreview(false);
+        const querySvc = queryServiceRef.current;
         const initialSvc =
           res.data.services.find((s) => s.id === querySvc)?.id ?? res.data.services[0]?.id ?? '';
         setSelectedServiceId(initialSvc);
@@ -105,7 +108,7 @@ export default function ProviderBookingPage() {
             slug: mockMatch.slug,
             category: mockMatch.category,
             description: mockMatch.description,
-            address: 'Demo Showcase Studio',
+            address: 'India Showcase Studio',
             city: mockMatch.city,
             phone: null,
             timezone: 'Asia/Kolkata',
@@ -133,8 +136,8 @@ export default function ProviderBookingPage() {
             end_time: '17:00',
             is_available: true,
           })));
-          setIsDemoPreview(true);
-          const querySvc = searchParams.get('service');
+          setIsOfflinePreview(true);
+          const querySvc = queryServiceRef.current;
           setSelectedServiceId(
             mockMatch.services.find((s) => s.id === querySvc)?.id ?? mockMatch.services[0]?.id ?? ''
           );
@@ -148,31 +151,31 @@ export default function ProviderBookingPage() {
     return () => {
       active = false;
     };
-  }, [slug, searchParams]);
+  }, [slug]);
 
   const loadSlots = useCallback(async () => {
     if (!provider || !selectedServiceId || !selectedDate) return;
-    if (isDemoPreview) {
+    if (isOfflinePreview) {
       const mockMatch = MOCK_FEATURED_PROVIDERS.find((m) => m.id === provider.id);
-      const demoTimes = mockMatch?.sample_slots ?? ['09:30', '11:00', '14:30', '16:00'];
+      const previewTimes = mockMatch?.sample_slots ?? ['09:30', '11:00', '14:30', '16:00'];
       const durationMins =
         services.find((s) => s.id === selectedServiceId)?.duration_minutes ?? 30;
-      const mappedDemoSlots = demoTimes.map((t) => {
+      const mappedSlots = previewTimes.map((t) => {
           const [hh, mm] = t.split(':').map(Number);
           const total = (hh ?? 9) * 60 + (mm ?? 0) + durationMins;
           const endHh = String(Math.floor(total / 60) % 24).padStart(2, '0');
           const endMm = String(total % 60).padStart(2, '0');
           const localEnd = `${endHh}:${endMm}`;
           return {
-            start_at: `${selectedDate}T${t}:00.000Z`,
-            end_at: `${selectedDate}T${localEnd}:00.000Z`,
+            start_at: `${selectedDate}T${t}:00+05:30`,
+            end_at: `${selectedDate}T${localEnd}:00+05:30`,
             local_start: t,
             local_end: localEnd,
           };
         });
-      setSlots(mappedDemoSlots);
+      setSlots(mappedSlots);
       if (preselectedSlotRef.current) {
-        const match = mappedDemoSlots.find((s) => s.local_start === preselectedSlotRef.current);
+        const match = mappedSlots.find((s) => s.local_start === preselectedSlotRef.current);
         if (match) setSelectedSlot(match);
         preselectedSlotRef.current = null;
       }
@@ -198,7 +201,7 @@ export default function ProviderBookingPage() {
     } finally {
       setLoadingSlots(false);
     }
-  }, [provider, selectedServiceId, selectedDate, isDemoPreview, services]);
+  }, [provider, selectedServiceId, selectedDate, isOfflinePreview, services]);
 
   useEffect(() => {
     loadSlots();
@@ -247,12 +250,12 @@ export default function ProviderBookingPage() {
 
   const handleBook = async () => {
     if (!provider || !selectedService || !selectedSlot) return;
-    if (isDemoPreview) {
-      toast.info('Demo preview mode: connect the Express backend & Supabase to save live bookings.');
+    if (isOfflinePreview) {
+      toast.info('Backend offline: start the Express backend & Supabase project to save live bookings.');
       return;
     }
     if (!profile) {
-      router.push(`/login?redirect=/providers/${provider.slug}`);
+      openSignInModal(`/providers/${provider.slug}?service=${selectedService.id}`);
       return;
     }
     if (profile.role !== 'customer') {
@@ -292,7 +295,7 @@ export default function ProviderBookingPage() {
 
   const submitReport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!provider || isDemoPreview) return;
+    if (!provider || isOfflinePreview) return;
     const trimmedDesc = reportDesc.trim();
     if (trimmedDesc.length < 10) {
       toast.error('Please enter at least 10 characters describing the issue.');
@@ -339,9 +342,9 @@ export default function ProviderBookingPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-8">
-      {isDemoPreview && (
+      {isOfflinePreview && (
         <div className="rounded-xl border border-[#FFC4C4] bg-[#FFF5E4] px-4 py-3 text-xs text-[#850E35] dark:border-[#850E35]/70 dark:bg-[#850E35]/20 dark:text-[#FFC4C4]">
-          <strong>Demo showcase preview:</strong> You are viewing sample provider data. Start the
+          <strong>Offline showcase preview:</strong> You are viewing sample provider data. Start the
           Express backend &amp; Supabase project to enable live reservations.
         </div>
       )}
@@ -381,7 +384,7 @@ export default function ProviderBookingPage() {
             </div>
           </div>
 
-          {profile && !isDemoPreview && (
+          {profile && !isOfflinePreview && (
             <Button variant="outline" size="sm" onClick={() => setReportOpen(true)}>
               <Flag className="h-3.5 w-3.5" /> Report Provider
             </Button>
@@ -409,12 +412,15 @@ export default function ProviderBookingPage() {
                 layout="list"
                 selectedId={selectedServiceId}
                 onSelectServiceInPlace={(svcId, slotLocalStart) => {
+                  const isSwitchingService = svcId !== selectedServiceId;
                   setSelectedServiceId(svcId);
                   if (slotLocalStart) {
                     const today = todayDateIso();
-                    if (selectedDate !== today) {
+                    if (isSwitchingService || selectedDate !== today) {
                       preselectedSlotRef.current = slotLocalStart;
-                      setSelectedDate(today);
+                      if (selectedDate !== today) {
+                        setSelectedDate(today);
+                      }
                     } else {
                       const match = slots.find((s) => s.local_start === slotLocalStart);
                       if (match) setSelectedSlot(match);
@@ -526,14 +532,14 @@ export default function ProviderBookingPage() {
                 />
               </div>
 
-              {isDemoPreview ? (
+              {isOfflinePreview ? (
                 <Button
                   variant="mint"
                   className="w-full"
                   disabled={!selectedService || !selectedSlot}
                   onClick={handleBook}
                 >
-                  Preview Booking Action
+                  Backend Offline (Preview Only)
                 </Button>
               ) : profile ? (
                 <Button
@@ -546,7 +552,13 @@ export default function ProviderBookingPage() {
                 </Button>
               ) : (
                 <Button variant="mint" className="w-full" asChild>
-                  <Link href={`/login?redirect=/providers/${provider.slug}`}>
+                  <Link
+                    href={`/login?redirect=${encodeURIComponent(
+                      selectedService
+                        ? `/providers/${provider.slug}?service=${selectedService.id}`
+                        : `/providers/${provider.slug}`
+                    )}`}
+                  >
                     Sign in to Book Appointment
                   </Link>
                 </Button>

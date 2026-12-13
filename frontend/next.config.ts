@@ -4,19 +4,29 @@ import dotenv from 'dotenv';
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
-function loadRootPublicEnv(): Record<string, string> {
+function loadRootPublicEnv(phase: string): Record<string, string> {
   const rootEnvPath = path.resolve(__dirname, '../.env');
   const parsed = fs.existsSync(rootEnvPath)
     ? dotenv.parse(fs.readFileSync(rootEnvPath, 'utf8'))
     : {};
 
   // Strictly forward ONLY public NEXT_PUBLIC_* keys (never server secrets)
-  const apiUrl =
+  const rawApiUrl =
     process.env.NEXT_PUBLIC_API_URL ||
     parsed.NEXT_PUBLIC_API_URL ||
     process.env.NEXT_PUBLIC_API_BASE_URL ||
     parsed.NEXT_PUBLIC_API_BASE_URL ||
-    'http://localhost:4000/api/v1';
+    '';
+
+  const isVercel = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+  const isLocalhostUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(rawApiUrl);
+
+  // Under Vercel Services (`vercel dev` or cloud builds), route browser calls via same-origin `/api/v1`
+  // unless an explicit non-localhost API origin was provided.
+  const apiUrl =
+    isVercel && (!rawApiUrl || isLocalhostUrl)
+      ? '/api/v1'
+      : rawApiUrl || (phase === PHASE_DEVELOPMENT_SERVER ? 'http://localhost:4000/api/v1' : '/api/v1');
 
   const supabaseUrl =
     process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -41,6 +51,6 @@ export default function nextConfig(phase: string): NextConfig {
     // Isolate dev artifacts from production builds so `next build` never corrupts a running `next dev` server.
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
     reactStrictMode: true,
-    env: loadRootPublicEnv(),
+    env: loadRootPublicEnv(phase),
   };
 }

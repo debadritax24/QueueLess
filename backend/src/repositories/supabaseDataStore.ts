@@ -35,6 +35,10 @@ function slugifyBusinessName(name: string, userId: string): string {
   return `${base || 'provider'}-${suffix}`;
 }
 
+function sanitizePostgrestSearchTerm(raw: string): string {
+  return raw.replace(/[%_,()\\]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export class SupabaseDataStore implements DataStore {
   constructor(private readonly client: SupabaseClient | null) {}
 
@@ -63,19 +67,26 @@ export class SupabaseDataStore implements DataStore {
     return { id: data.user.id, email: data.user.email ?? '' };
   }
 
+  private async findAuthUserByUsername(usernameNorm: string): Promise<{ email?: string } | null> {
+    let page = 1;
+    const perPage = 200;
+    while (page <= 20) {
+      const { data, error } = await this.db().auth.admin.listUsers({ page, perPage });
+      if (error) throw mapDatabaseError(error);
+      const users = data?.users ?? [];
+      const match = users.find(
+        (u) => String(u.user_metadata?.username ?? '').toLowerCase() === usernameNorm
+      );
+      if (match) return { email: match.email ?? undefined };
+      if (users.length < perPage) break;
+      page += 1;
+    }
+    return null;
+  }
+
   async resolveEmailByIdentifier(identifier: string): Promise<string | null> {
     const normalized = identifier.trim().toLowerCase();
-    if (!normalized) return null;
-
-    if (normalized.includes('@')) {
-      const { data, error } = await this.db()
-        .from('profiles')
-        .select('email')
-        .ilike('email', normalized)
-        .maybeSingle();
-      if (error) throw mapDatabaseError(error);
-      return (data?.email as string | undefined) ?? null;
-    }
+    if (!normalized || normalized.includes('@')) return null;
 
     const { data, error } = await this.db()
       .from('profiles')
@@ -89,13 +100,7 @@ export class SupabaseDataStore implements DataStore {
 
     // Fallback if migration 005 (profiles.username) has not been applied yet
     if (error.code === '42703') {
-      const { data: usersPage, error: listErr } = await this.db().auth.admin.listUsers({
-        perPage: 200,
-      });
-      if (listErr) throw mapDatabaseError(listErr);
-      const match = usersPage?.users.find(
-        (u) => String(u.user_metadata?.username ?? '').toLowerCase() === normalized
-      );
+      const match = await this.findAuthUserByUsername(normalized);
       return match?.email ?? null;
     }
 
@@ -130,13 +135,8 @@ export class SupabaseDataStore implements DataStore {
       if (!error) {
         usernameAvailable = !data;
       } else if (error.code === '42703') {
-        const { data: usersPage, error: listErr } = await this.db().auth.admin.listUsers({
-          perPage: 200,
-        });
-        if (listErr) throw mapDatabaseError(listErr);
-        usernameAvailable = !usersPage?.users.some(
-          (u) => String(u.user_metadata?.username ?? '').toLowerCase() === usernameNorm
-        );
+        const match = await this.findAuthUserByUsername(usernameNorm);
+        usernameAvailable = !match;
       } else {
         throw mapDatabaseError(error);
       }
@@ -276,18 +276,24 @@ export class SupabaseDataStore implements DataStore {
     const offset = (filters.page - 1) * filters.limit;
     let query = this.db()
       .from('service_providers')
-      .select('*, services(id, price_cents, is_active)', { count: 'exact' })
-      .eq('approval_status', 'approved');
+      .select(
+        '*, owner:profiles!service_providers_user_id_fkey!inner(is_active), services(id, price_cents, is_active)',
+        { count: 'exact' }
+      )
+      .eq('approval_status', 'approved')
+      .eq('owner.is_active', true);
 
     if (filters.category) {
       query = query.eq('category', filters.category);
     }
     if (filters.city) {
-      query = query.ilike('city', `%${filters.city}%`);
+      query = query.ilike('city', `%${sanitizePostgrestSearchTerm(filters.city)}%`);
     }
     if (filters.q) {
-      const term = filters.q.replace(/[%_]/g, '');
-      query = query.or(`business_name.ilike.%${term}%,description.ilike.%${term}%`);
+      const term = sanitizePostgrestSearchTerm(filters.q);
+      if (term) {
+        query = query.or(`business_name.ilike.%${term}%,description.ilike.%${term}%`);
+      }
     }
 
     const { data, error, count } = await query
@@ -297,14 +303,17 @@ export class SupabaseDataStore implements DataStore {
     if (error) throw mapDatabaseError(error);
 
     const items: ProviderSummaryItem[] = ((data ?? []) as Array<
-      ServiceProvider & { services?: Array<{ id: string; price_cents: number; is_active: boolean }> }
+      ServiceProvider & {
+        owner?: { is_active: boolean };
+        services?: Array<{ id: string; price_cents: number; is_active: boolean }>;
+      }
     >).map((row) => {
       const activeServices = (row.services ?? []).filter((s) => s.is_active);
       const minPrice =
         activeServices.length > 0
           ? Math.min(...activeServices.map((s) => s.price_cents))
           : null;
-      const { services: _s, ...provider } = row;
+      const { services: _s, owner: _o, ...provider } = row;
       return {
         ...provider,
         active_service_count: activeServices.length,
@@ -330,21 +339,24 @@ export class SupabaseDataStore implements DataStore {
     let query = this.db()
       .from('services')
       .select(
-        '*, provider:service_providers!inner(id, business_name, slug, category, city, timezone, approval_status)',
+        '*, provider:service_providers!inner(id, business_name, slug, category, city, timezone, approval_status, owner:profiles!service_providers_user_id_fkey!inner(is_active))',
         { count: 'exact' }
       )
       .eq('is_active', true)
-      .eq('provider.approval_status', 'approved');
+      .eq('provider.approval_status', 'approved')
+      .eq('provider.owner.is_active', true);
 
     if (filters.category) {
-      query = query.ilike('category', `%${filters.category}%`);
+      query = query.ilike('category', `%${sanitizePostgrestSearchTerm(filters.category)}%`);
     }
     if (filters.city) {
-      query = query.ilike('provider.city', `%${filters.city}%`);
+      query = query.ilike('provider.city', `%${sanitizePostgrestSearchTerm(filters.city)}%`);
     }
     if (filters.q) {
-      const term = filters.q.replace(/[%_]/g, '');
-      query = query.or(`name.ilike.%${term}%,description.ilike.%${term}%`);
+      const term = sanitizePostgrestSearchTerm(filters.q);
+      if (term) {
+        query = query.or(`name.ilike.%${term}%,description.ilike.%${term}%`);
+      }
     }
     if (filters.minPriceCents !== undefined) {
       query = query.gte('price_cents', filters.minPriceCents);
@@ -779,7 +791,7 @@ export class SupabaseDataStore implements DataStore {
     estimated_revenue_30d_cents: number;
   }> {
     const todayLocal = DateTime.now().setZone(timezone).toFormat('yyyy-MM-dd');
-    const thirtyDaysAgoIso = DateTime.now().minus({ days: 30 }).toUTC().toISO()!;
+    const thirtyDaysAgoMs = DateTime.now().minus({ days: 30 }).toMillis();
 
     const { data, error } = await this.db()
       .from('appointments')
@@ -805,7 +817,7 @@ export class SupabaseDataStore implements DataStore {
       if (r.appointment_date === todayLocal && ['confirmed', 'in_progress'].includes(r.status)) {
         today_confirmed_count++;
       }
-      if (r.start_at >= thirtyDaysAgoIso) {
+      if (new Date(r.start_at).getTime() >= thirtyDaysAgoMs) {
         if (r.status === 'completed') {
           completed_30d_count++;
           estimated_revenue_30d_cents += r.price_cents_snapshot;
@@ -915,8 +927,10 @@ export class SupabaseDataStore implements DataStore {
     if (filters.role) query = query.eq('role', filters.role);
     if (filters.isActive !== undefined) query = query.eq('is_active', filters.isActive);
     if (filters.q) {
-      const term = filters.q.replace(/[%_]/g, '');
-      query = query.or(`full_name.ilike.%${term}%,email.ilike.%${term}%`);
+      const term = sanitizePostgrestSearchTerm(filters.q);
+      if (term) {
+        query = query.or(`full_name.ilike.%${term}%,email.ilike.%${term}%`);
+      }
     }
     const { data, error, count } = await query
       .order('created_at', { ascending: false })
@@ -953,8 +967,10 @@ export class SupabaseDataStore implements DataStore {
     if (filters.approvalStatus) query = query.eq('approval_status', filters.approvalStatus);
     if (filters.category) query = query.eq('category', filters.category);
     if (filters.q) {
-      const term = filters.q.replace(/[%_]/g, '');
-      query = query.or(`business_name.ilike.%${term}%,city.ilike.%${term}%`);
+      const term = sanitizePostgrestSearchTerm(filters.q);
+      if (term) {
+        query = query.or(`business_name.ilike.%${term}%,city.ilike.%${term}%`);
+      }
     }
     const { data, error, count } = await query
       .order('created_at', { ascending: false })

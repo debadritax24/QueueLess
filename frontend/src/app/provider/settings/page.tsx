@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
-import { useAuth } from '@/components/auth-provider';
-import { ProviderNav } from '@/components/provider-nav';
-import { RoleGuard } from '@/components/role-guard';
+import { useAuth } from '@/components/auth/auth-provider';
+import { RoleGuard } from '@/components/auth/role-guard';
+import { ProviderNav } from '@/components/navigation/provider-nav';
+import { EmptyState } from '@/components/shared/state-panels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -77,6 +79,17 @@ export default function ProviderSettingsPage() {
 
         <ProviderNav />
 
+        {!provider ? (
+          <EmptyState
+            title="Complete business onboarding first"
+            description="Create your business profile on the Provider Overview page before editing settings."
+            action={
+              <Button asChild>
+                <Link href="/provider">Go to Onboarding</Link>
+              </Button>
+            }
+          />
+        ) : (
         <Card className="max-w-2xl">
           <CardHeader>
             <CardTitle>Business Details</CardTitle>
@@ -143,6 +156,7 @@ export default function ProviderSettingsPage() {
             </form>
           </CardContent>
         </Card>
+        )}
       </div>
     </RoleGuard>
   );

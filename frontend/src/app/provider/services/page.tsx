@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { ProviderNav } from '@/components/provider-nav';
-import { RoleGuard } from '@/components/role-guard';
-import { EmptyState, LoadingCards } from '@/components/state-panels';
+import { useAuth } from '@/components/auth/auth-provider';
+import { RoleGuard } from '@/components/auth/role-guard';
+import { ProviderNav } from '@/components/navigation/provider-nav';
+import { EmptyState, LoadingCards } from '@/components/shared/state-panels';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +25,7 @@ import { formatCurrency } from '@/lib/utils';
 import type { ServiceItem } from '@/types/api';
 
 export default function ProviderServicesPage() {
+  const { provider } = useAuth();
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -38,6 +41,10 @@ export default function ProviderServicesPage() {
   const [saving, setSaving] = useState(false);
 
   const loadServices = useCallback(async () => {
+    if (!provider) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await apiRequest<ServiceItem[]>('/provider/services', { auth: true });
@@ -47,7 +54,7 @@ export default function ProviderServicesPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [provider]);
 
   useEffect(() => {
     loadServices();
@@ -82,8 +89,18 @@ export default function ProviderServicesPage() {
     const trimmedName = name.trim();
     const trimmedCat = category.trim();
     const parsedPrice = Number(priceDollars);
+    const parsedDuration = Number(duration);
+    const parsedBuffer = Number(buffer);
     if (trimmedName.length < 2) {
       toast.error('Service name must be at least 2 characters.');
+      return;
+    }
+    if (!Number.isFinite(parsedDuration) || parsedDuration < 5 || parsedDuration > 480) {
+      toast.error('Duration must be between 5 and 480 minutes.');
+      return;
+    }
+    if (!Number.isFinite(parsedBuffer) || parsedBuffer < 0 || parsedBuffer > 120) {
+      toast.error('Buffer must be between 0 and 120 minutes.');
       return;
     }
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
@@ -96,8 +113,8 @@ export default function ProviderServicesPage() {
       name: trimmedName,
       category: trimmedCat || 'General',
       description: description.trim() || null,
-      duration_minutes: Number(duration),
-      buffer_minutes: Number(buffer),
+      duration_minutes: Math.round(parsedDuration),
+      buffer_minutes: Math.round(parsedBuffer),
       price_cents: priceCents,
       is_active: isActive,
     };
@@ -128,6 +145,9 @@ export default function ProviderServicesPage() {
   };
 
   const handleDelete = async (svc: ServiceItem) => {
+    if (typeof window !== 'undefined' && !window.confirm(`Delete "${svc.name}"?`)) {
+      return;
+    }
     try {
       await apiRequest(`/provider/services/${svc.id}`, { method: 'DELETE', auth: true });
       toast.success('Service deleted.');
@@ -154,7 +174,17 @@ export default function ProviderServicesPage() {
 
         <ProviderNav />
 
-        {loading ? (
+        {!provider ? (
+          <EmptyState
+            title="Complete business onboarding first"
+            description="Set up your business profile on the Provider Overview page before adding services."
+            action={
+              <Button asChild>
+                <Link href="/provider">Go to Onboarding</Link>
+              </Button>
+            }
+          />
+        ) : loading ? (
           <LoadingCards count={3} />
         ) : services.length === 0 ? (
           <EmptyState

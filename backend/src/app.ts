@@ -27,20 +27,45 @@ export function createApp({ env, store, disableRateLimit = false }: CreateAppOpt
   app.set('trust proxy', 1);
   app.use(helmet());
 
-  const allowedOrigins = env.FRONTEND_ORIGIN.split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  const vercelOrigins = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]
+    .filter((host): host is string => Boolean(host))
+    .map((host) => (host.startsWith('http') ? host : `https://${host}`));
+
+  const allowedOrigins = Array.from(
+    new Set([
+      ...env.FRONTEND_ORIGIN.split(',')
+        .map((o) => o.trim())
+        .filter(Boolean),
+      ...vercelOrigins,
+    ])
+  );
 
   app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
-          callback(null, true);
-          return;
-        }
-        callback(new Error(`Origin ${origin} not allowed by CORS`));
-      },
-      credentials: true,
+    cors((req, callback) => {
+      const origin = req.headers.origin;
+      if (!origin) {
+        callback(null, { origin: false, credentials: true });
+        return;
+      }
+
+      const forwardedHost = req.headers['x-forwarded-host'];
+      const host = Array.isArray(forwardedHost)
+        ? forwardedHost[0]
+        : forwardedHost || req.headers.host;
+      const isSameHost =
+        typeof host === 'string' &&
+        (origin === `https://${host}` || origin === `http://${host}`);
+
+      if (allowedOrigins.includes(origin) || isSameHost) {
+        callback(null, { origin: true, credentials: true });
+        return;
+      }
+
+      callback(new Error(`Origin ${origin} not allowed by CORS`));
     })
   );
 

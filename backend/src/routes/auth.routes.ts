@@ -1,11 +1,12 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 import { createAuthMiddleware } from '../middleware/auth';
 import { validateBody, validateQuery } from '../middleware/validate';
 import { DataStore } from '../repositories/dataStore';
 import { AppError } from '../utils/errors';
-import { sendSuccess } from '../utils/response';
+import { sendError, sendSuccess } from '../utils/response';
 
 const usernameSchema = z
   .string()
@@ -14,7 +15,7 @@ const usernameSchema = z
   .regex(/^[a-z0-9._-]{3,30}$/, 'Username must be 3-30 characters (letters, numbers, ., _, -)');
 
 const resolveIdentifierSchema = z.object({
-  identifier: z.string().trim().min(2, 'Enter a username or email').max(120),
+  identifier: usernameSchema,
 });
 
 const checkAvailabilitySchema = z.object({
@@ -53,14 +54,34 @@ export function createAuthRouter(store: DataStore): Router {
   const router = Router();
   const { authenticate, requireRole } = createAuthMiddleware(store);
 
+  const authLookupLimiter =
+    process.env.NODE_ENV === 'test'
+      ? (_req: Parameters<Router>[0], _res: Parameters<Router>[1], next: () => void) => next()
+      : rateLimit({
+          windowMs: 60 * 1000,
+          max: 20,
+          standardHeaders: true,
+          legacyHeaders: false,
+          handler: (req, res) => {
+            sendError(
+              res,
+              429,
+              'TOO_MANY_REQUESTS',
+              'Too many auth lookup requests. Please wait a minute before trying again.',
+              req.requestId || 'unknown'
+            );
+          },
+        });
+
   router.post(
     '/resolve-identifier',
+    authLookupLimiter,
     validateBody(resolveIdentifierSchema),
     async (req, res, next) => {
       try {
         const email = await store.resolveEmailByIdentifier(req.body.identifier);
         if (!email) {
-          throw new AppError(404, 'NOT_FOUND', 'No account matches that username or email.');
+          throw new AppError(404, 'NOT_FOUND', 'No account matches that username.');
         }
         sendSuccess(res, { email });
       } catch (err) {
@@ -71,6 +92,7 @@ export function createAuthRouter(store: DataStore): Router {
 
   router.get(
     '/check-availability',
+    authLookupLimiter,
     validateQuery(checkAvailabilitySchema),
     async (req, res, next) => {
       try {

@@ -1,5 +1,5 @@
-import FeaturesSectionDemo from '@/components/features-section-demo-2';
 import { BlogAndCtaSection } from '@/components/landing/blog-cta-section';
+import { CapabilitiesGridSection } from '@/components/landing/capabilities-grid-section';
 import { FaqSection } from '@/components/landing/faq-section';
 import { FeatureTrioSection } from '@/components/landing/feature-trio-section';
 import { HeroSection } from '@/components/landing/hero-section';
@@ -16,7 +16,7 @@ export default function LandingPage() {
       <SlideDeckController />
       <HeroSection />
       <FeatureTrioSection />
-      <FeaturesSectionDemo />
+      <CapabilitiesGridSection />
       <PopularServicesSection />
       <SmartInsightsSection />
       <SecurityMetricsSection />

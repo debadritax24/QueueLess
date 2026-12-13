@@ -4,10 +4,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, Clock, Flag, History, RefreshCw, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
-import { AppointmentCalendar } from '@/components/appointment-calendar';
-import { RoleGuard } from '@/components/role-guard';
-import { EmptyState, ErrorBanner, LoadingCards } from '@/components/state-panels';
-import { AppointmentStatusBadge } from '@/components/status-badge';
+import { AppointmentCalendar } from '@/components/shared/appointment-calendar';
+import { RoleGuard } from '@/components/auth/role-guard';
+import { EmptyState, ErrorBanner, LoadingCards } from '@/components/shared/state-panels';
+import { AppointmentStatusBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -57,6 +57,7 @@ export default function CustomerAppointmentsPage() {
   const [reschedDate, setReschedDate] = useState<string>(todayIso());
   const [reschedSlots, setReschedSlots] = useState<AvailableSlot[]>([]);
   const [loadingReschedSlots, setLoadingReschedSlots] = useState(false);
+  const [reschedSlotsError, setReschedSlotsError] = useState<string | null>(null);
   const [pickedSlot, setPickedSlot] = useState<AvailableSlot | null>(null);
   const [reschedReason, setReschedReason] = useState('');
 
@@ -135,13 +136,15 @@ export default function CustomerAppointmentsPage() {
 
   const fetchRescheduleSlots = useCallback(async (appt: Appointment, dateStr: string) => {
     setLoadingReschedSlots(true);
+    setReschedSlotsError(null);
     setPickedSlot(null);
     try {
       const res = await apiRequest<{ slots: AvailableSlot[] }>(
         `/providers/${appt.provider_id}/slots?serviceId=${appt.service_id}&date=${dateStr}`
       );
       setReschedSlots(res.data.slots);
-    } catch {
+    } catch (err) {
+      setReschedSlotsError(err instanceof Error ? err.message : 'Unable to fetch open slots');
       setReschedSlots([]);
     } finally {
       setLoadingReschedSlots(false);
@@ -454,6 +457,8 @@ export default function CustomerAppointmentsPage() {
                   </div>
                   {loadingReschedSlots ? (
                     <p className="text-xs text-muted-foreground">Loading slots...</p>
+                  ) : reschedSlotsError ? (
+                    <p className="text-xs text-rose-600 dark:text-rose-400">{reschedSlotsError}</p>
                   ) : reschedSlots.length === 0 ? (
                     <p className="text-xs text-muted-foreground">No slots open on this day.</p>
                   ) : (

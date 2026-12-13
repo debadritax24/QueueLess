@@ -230,7 +230,9 @@ export class InMemoryDataStore implements DataStore {
     page: number;
     limit: number;
   }): Promise<{ items: ProviderSummaryItem[]; total: number }> {
-    let list = Array.from(this.providers.values()).filter((p) => p.approval_status === 'approved');
+    let list = Array.from(this.providers.values()).filter(
+      (p) => p.approval_status === 'approved' && this.profiles.get(p.user_id)?.is_active !== false
+    );
     if (filters.category) list = list.filter((p) => p.category === filters.category);
     if (filters.city) {
       const c = filters.city.toLowerCase();
@@ -277,7 +279,13 @@ export class InMemoryDataStore implements DataStore {
     for (const svc of this.services.values()) {
       if (!svc.is_active) continue;
       const provider = this.providers.get(svc.provider_id);
-      if (!provider || provider.approval_status !== 'approved') continue;
+      if (
+        !provider ||
+        provider.approval_status !== 'approved' ||
+        this.profiles.get(provider.user_id)?.is_active === false
+      ) {
+        continue;
+      }
       list.push({
         ...svc,
         provider: {

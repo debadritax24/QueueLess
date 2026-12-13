@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { ProviderNav } from '@/components/provider-nav';
-import { RoleGuard } from '@/components/role-guard';
+import { useAuth } from '@/components/auth/auth-provider';
+import { RoleGuard } from '@/components/auth/role-guard';
+import { ProviderNav } from '@/components/navigation/provider-nav';
+import { EmptyState } from '@/components/shared/state-panels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -14,6 +17,7 @@ import { DAY_NAMES } from '@/lib/utils';
 import type { AvailabilityException, AvailabilityWindow } from '@/types/api';
 
 export default function ProviderAvailabilityPage() {
+  const { provider } = useAuth();
   const [windows, setWindows] = useState<AvailabilityWindow[]>([]);
   const [exceptions, setExceptions] = useState<AvailabilityException[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,6 +31,10 @@ export default function ProviderAvailabilityPage() {
   const [excReason, setExcReason] = useState('');
 
   const loadSchedule = useCallback(async () => {
+    if (!provider) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [winRes, excRes] = await Promise.all([
@@ -47,7 +55,7 @@ export default function ProviderAvailabilityPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [provider]);
 
   useEffect(() => {
     loadSchedule();
@@ -133,7 +141,17 @@ export default function ProviderAvailabilityPage() {
 
         <ProviderNav />
 
-        {loading ? (
+        {!provider ? (
+          <EmptyState
+            title="Complete business onboarding first"
+            description="Set up your business profile on the Provider Overview page before managing availability."
+            action={
+              <Button asChild>
+                <Link href="/provider">Go to Onboarding</Link>
+              </Button>
+            }
+          />
+        ) : loading ? (
           <p className="text-sm text-muted-foreground">Loading schedule...</p>
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">

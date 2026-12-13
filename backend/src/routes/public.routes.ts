@@ -65,7 +65,11 @@ export function createPublicRouter(store: DataStore): Router {
       const isOwnerOrAdmin =
         req.auth?.profile.role === 'admin' || req.auth?.userId === provider.user_id;
 
-      if (provider.approval_status !== 'approved' && !isOwnerOrAdmin) {
+      const ownerProfile = isOwnerOrAdmin ? null : await store.getProfileById(provider.user_id);
+      const isPubliclyAvailable =
+        provider.approval_status === 'approved' && Boolean(ownerProfile?.is_active);
+
+      if (!isPubliclyAvailable && !isOwnerOrAdmin) {
         throw new AppError(404, 'NOT_FOUND', 'Service provider not found.');
       }
 
@@ -91,6 +95,11 @@ export function createPublicRouter(store: DataStore): Router {
 
         const provider = await store.getProviderById(providerId);
         if (!provider || provider.approval_status !== 'approved') {
+          throw new AppError(404, 'NOT_FOUND', 'Approved service provider not found.');
+        }
+
+        const ownerProfile = await store.getProfileById(provider.user_id);
+        if (!ownerProfile?.is_active) {
           throw new AppError(404, 'NOT_FOUND', 'Approved service provider not found.');
         }
 

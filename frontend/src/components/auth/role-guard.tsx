@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ShieldAlert } from 'lucide-react';
-import { useAuth } from '@/components/auth-provider';
+import { useAuth } from '@/components/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,13 +17,16 @@ export function RoleGuard({
   allowedRoles: UserRole[];
   children: React.ReactNode;
 }) {
-  const { loading, configured, profile } = useAuth();
+  const { loading, configured, configIssue, profile } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
     if (!loading && configured && !profile) {
-      const target = pathname && pathname !== '/login' ? `/login?redirect=${encodeURIComponent(pathname)}` : '/login';
+      const target =
+        pathname && pathname !== '/login'
+          ? `/login?redirect=${encodeURIComponent(pathname)}`
+          : '/login';
       router.replace(target);
     }
   }, [loading, configured, profile, pathname, router]);
@@ -45,8 +48,8 @@ export function RoleGuard({
             <ShieldAlert className="mx-auto h-8 w-8 text-amber-600 dark:text-amber-400" />
             <h2 className="text-lg font-semibold text-foreground">Supabase Configuration Needed</h2>
             <p className="text-sm text-muted-foreground">
-              Add your Supabase project keys to the root <code>.env</code> file to access
-              authenticated dashboards.
+              {configIssue ||
+                'Add your valid Supabase project keys to the root .env file to access authenticated dashboards.'}
             </p>
             <Button asChild variant="outline">
               <Link href="/">Return Home</Link>

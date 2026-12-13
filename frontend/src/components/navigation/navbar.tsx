@@ -14,9 +14,9 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useAuth } from '@/components/auth-provider';
+import { useAuth } from '@/components/auth/auth-provider';
+import { useTheme } from '@/components/providers/theme-provider';
 import { BrandLogo } from '@/components/shared/brand-logo';
-import { useTheme } from '@/components/theme-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {

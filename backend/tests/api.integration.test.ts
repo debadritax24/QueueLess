@@ -333,4 +333,61 @@ describe('QueueLess REST API Integration & Business Rule Verification', () => {
     expect(blockedRes.status).toBe(403);
     expect(blockedRes.body.error.code).toBe('ACCOUNT_SUSPENDED');
   });
+
+  it('hides providers with suspended owner profiles from public catalog and slots, and validates report targets', async () => {
+    const badReport = await request(app)
+      .post('/api/v1/reports')
+      .set('Authorization', 'Bearer tok-c1')
+      .send({
+        target_type: 'provider',
+        target_user_id: providerUserId,
+        reason_category: 'other',
+        description: 'Mismatched target type and target id check.',
+      });
+    expect(badReport.status).toBe(400);
+    expect(badReport.body.error.code).toBe('VALIDATION_ERROR');
+
+    const suspendOwner = await request(app)
+      .patch(`/api/v1/admin/users/${providerUserId}/status`)
+      .set('Authorization', 'Bearer tok-admin')
+      .send({ is_active: false });
+    expect(suspendOwner.status).toBe(200);
+
+    const publicProviders = await request(app).get('/api/v1/providers');
+    expect(publicProviders.status).toBe(200);
+    expect(publicProviders.body.data).toHaveLength(0);
+
+    const publicServices = await request(app).get('/api/v1/services');
+    expect(publicServices.status).toBe(200);
+    expect(publicServices.body.data).toHaveLength(0);
+
+    const providerDetail = await request(app).get('/api/v1/providers/bright-clinic');
+    expect(providerDetail.status).toBe(404);
+
+    const slotsRes = await request(app)
+      .get(`/api/v1/providers/${providerId}/slots`)
+      .query({ serviceId, date: futureDate });
+    expect(slotsRes.status).toBe(404);
+  });
+
+  it('allows configured or same-host origins for CORS and blocks untrusted origins', async () => {
+    const allowedConfigured = await request(app)
+      .get('/api/v1/health')
+      .set('Origin', 'http://localhost:3000');
+    expect(allowedConfigured.status).toBe(200);
+    expect(allowedConfigured.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+
+    const sameHostVercel = await request(app)
+      .get('/api/v1/health')
+      .set('X-Forwarded-Host', 'queueless.vercel.app')
+      .set('Origin', 'https://queueless.vercel.app');
+    expect(sameHostVercel.status).toBe(200);
+    expect(sameHostVercel.headers['access-control-allow-origin']).toBe('https://queueless.vercel.app');
+
+    const blockedOrigin = await request(app)
+      .get('/api/v1/health')
+      .set('Origin', 'https://evil.example.com');
+    expect(blockedOrigin.status).toBe(500);
+    expect(blockedOrigin.headers['access-control-allow-origin']).toBeUndefined();
+  });
 });

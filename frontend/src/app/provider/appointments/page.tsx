@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
-import { AppointmentCalendar } from '@/components/appointment-calendar';
-import { useAuth } from '@/components/auth-provider';
-import { ProviderNav } from '@/components/provider-nav';
-import { RoleGuard } from '@/components/role-guard';
-import { EmptyState, ErrorBanner, LoadingCards } from '@/components/state-panels';
-import { AppointmentStatusBadge } from '@/components/status-badge';
+import { useAuth } from '@/components/auth/auth-provider';
+import { RoleGuard } from '@/components/auth/role-guard';
+import { ProviderNav } from '@/components/navigation/provider-nav';
+import { AppointmentCalendar } from '@/components/shared/appointment-calendar';
+import { EmptyState, ErrorBanner, LoadingCards } from '@/components/shared/state-panels';
+import { AppointmentStatusBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -24,6 +25,10 @@ export default function ProviderAppointmentsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadAppointments = useCallback(async () => {
+    if (!provider) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -37,7 +42,7 @@ export default function ProviderAppointmentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [view]);
+  }, [provider, view]);
 
   useEffect(() => {
     loadAppointments();
@@ -82,6 +87,17 @@ export default function ProviderAppointmentsPage() {
 
         <ProviderNav />
 
+        {!provider ? (
+          <EmptyState
+            title="Complete business onboarding first"
+            description="Set up your business profile on the Provider Overview page before viewing bookings."
+            action={
+              <Button asChild>
+                <Link href="/provider">Go to Onboarding</Link>
+              </Button>
+            }
+          />
+        ) : (
         <div className="grid gap-6 lg:grid-cols-4">
           <div className="space-y-3">
             <AppointmentCalendar
@@ -128,7 +144,7 @@ export default function ProviderAppointmentsPage() {
                           <p className="text-xs text-muted-foreground">
                             {formatDateTime(appt.start_at, provider?.timezone)} •{' '}
                             {appt.duration_minutes_snapshot} mins •{' '}
-                            {formatCurrency(appt.price_cents_snapshot)}
+                            {formatCurrency(appt.price_cents_snapshot, appt.service?.currency ?? 'INR')}
                           </p>
                         </div>
                         <AppointmentStatusBadge status={appt.status} />
@@ -170,6 +186,12 @@ export default function ProviderAppointmentsPage() {
                             <Button
                               size="sm"
                               variant="outline"
+                              disabled={new Date(appt.start_at).getTime() > Date.now()}
+                              title={
+                                new Date(appt.start_at).getTime() > Date.now()
+                                  ? 'No-show can only be marked after appointment start time'
+                                  : undefined
+                              }
                               onClick={() => updateStatus(appt.id, 'no_show')}
                             >
                               No-Show
@@ -196,6 +218,7 @@ export default function ProviderAppointmentsPage() {
             )}
           </div>
         </div>
+        )}
       </div>
     </RoleGuard>
   );

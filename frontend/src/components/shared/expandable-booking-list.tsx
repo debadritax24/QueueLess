@@ -1,19 +1,19 @@
-"use client";
+'use client';
 
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Calendar, Clock, MapPin, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { useOutsideClick } from "@/hooks/use-outside-click";
-import { apiRequest } from "@/lib/api";
-import { formatCurrency } from "@/lib/utils";
-import type { AvailableSlot } from "@/types/api";
+import React, { useEffect, useId, useRef, useState } from 'react';
+import Link from 'next/link';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowRight, Calendar, Clock, MapPin, X } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useOutsideClick } from '@/hooks/use-outside-click';
+import { apiRequest } from '@/lib/api';
+import { formatCurrency } from '@/lib/utils';
+import type { AvailableSlot } from '@/types/api';
 
 export interface ExpandableBookingItem {
   id: string;
-  kind: "service" | "provider";
+  kind: 'service' | 'provider';
   title: string;
   subtitle: string;
   categoryLabel: string;
@@ -39,49 +39,50 @@ export interface ExpandableBookingItem {
 
 function todayIso(): string {
   const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
     d.getDate()
-  ).padStart(2, "0")}`;
+  ).padStart(2, '0')}`;
 }
 
 export function ExpandableBookingList({
   items,
-  layout = "list",
+  layout = 'list',
   selectedId,
   onSelectServiceInPlace,
 }: {
   items: ExpandableBookingItem[];
-  layout?: "list" | "grid";
+  layout?: 'list' | 'grid';
   selectedId?: string;
   onSelectServiceInPlace?: (serviceId: string, slotLocalStart?: string) => void;
 }) {
   const [active, setActive] = useState<ExpandableBookingItem | null>(null);
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
-  const [pickedSlot, setPickedSlot] = useState<string>("");
-  const [liveServices, setLiveServices] = useState<ExpandableBookingItem["servicesPreview"]>([]);
+  const [pickedSlot, setPickedSlot] = useState<string>('');
+  const [liveServices, setLiveServices] = useState<ExpandableBookingItem['servicesPreview']>([]);
   const [loadingServices, setLoadingServices] = useState(false);
+  const [today, setToday] = useState<string>(() => todayIso());
   const ref = useRef<HTMLDivElement | null>(null);
   const id = useId();
-  const today = useMemo(() => todayIso(), []);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         setActive(null);
       }
     }
 
     if (active) {
-      document.body.style.overflow = "hidden";
+      setToday(todayIso());
+      document.body.style.overflow = 'hidden';
     } else {
-      document.body.style.overflow = "";
+      document.body.style.overflow = '';
     }
 
-    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, [active]);
 
@@ -90,35 +91,36 @@ export function ExpandableBookingList({
   useEffect(() => {
     if (!active) {
       setSlots([]);
-      setPickedSlot("");
+      setPickedSlot('');
       setLiveServices([]);
       return;
     }
 
     let mounted = true;
-    const isMock = active.id.startsWith("mock-") || active.providerId?.startsWith("mock-");
+    const activeDate = todayIso();
+    const isMock = active.id.startsWith('mock-') || active.providerId?.startsWith('mock-');
 
-    if (active.kind === "service" && active.providerId && active.serviceId) {
+    if (active.kind === 'service' && active.providerId && active.serviceId) {
       if (isMock) {
-        const sample = active.sampleSlots ?? ["09:30", "11:00", "14:30", "16:00"];
+        const sample = active.sampleSlots ?? ['09:30', '11:00', '14:30', '16:00'];
         setSlots(
           sample.map((t) => ({
-            start_at: `${today}T${t}:00.000Z`,
-            end_at: `${today}T${t}:00.000Z`,
+            start_at: `${activeDate}T${t}:00+05:30`,
+            end_at: `${activeDate}T${t}:00+05:30`,
             local_start: t,
             local_end: t,
           }))
         );
-        setPickedSlot(sample[0] ?? "");
+        setPickedSlot(sample[0] ?? '');
       } else {
         setLoadingSlots(true);
         apiRequest<{ slots: AvailableSlot[] }>(
-          `/providers/${active.providerId}/slots?serviceId=${active.serviceId}&date=${today}`
+          `/providers/${active.providerId}/slots?serviceId=${active.serviceId}&date=${activeDate}`
         )
           .then((res) => {
             if (!mounted) return;
             setSlots(res.data.slots);
-            setPickedSlot(res.data.slots[0]?.local_start ?? "");
+            setPickedSlot(res.data.slots[0]?.local_start ?? '');
           })
           .catch(() => {
             if (mounted) setSlots([]);
@@ -129,7 +131,7 @@ export function ExpandableBookingList({
       }
     }
 
-    if (active.kind === "provider") {
+    if (active.kind === 'provider') {
       if (active.servicesPreview && active.servicesPreview.length > 0) {
         setLiveServices(active.servicesPreview);
       } else if (!isMock) {
@@ -158,14 +160,14 @@ export function ExpandableBookingList({
     return () => {
       mounted = false;
     };
-  }, [active, today]);
+  }, [active]);
 
   const buildBookingHref = (item: ExpandableBookingItem) => {
-    if (item.kind === "service" && item.serviceId) {
+    if (item.kind === 'service' && item.serviceId) {
       const params = new URLSearchParams({ service: item.serviceId });
       if (pickedSlot) {
-        params.set("date", today);
-        params.set("slot", pickedSlot);
+        params.set('date', today);
+        params.set('slot', pickedSlot);
       }
       return `/providers/${item.providerSlug}?${params.toString()}`;
     }
@@ -261,7 +263,7 @@ export function ExpandableBookingList({
                 </p>
 
                 {/* Live Slot Picker inside expanded Service card */}
-                {active.kind === "service" && (
+                {active.kind === 'service' && (
                   <div className="space-y-2.5 rounded-2xl border border-border bg-surface-subtle p-4">
                     <div className="flex items-center justify-between text-xs">
                       <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
@@ -290,8 +292,8 @@ export function ExpandableBookingList({
                               onClick={() => setPickedSlot(slot.local_start)}
                               className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                                 selected
-                                  ? "border-primary bg-primary text-primary-foreground"
-                                  : "border-border bg-card text-foreground hover:border-accent"
+                                  ? 'border-primary bg-primary text-primary-foreground'
+                                  : 'border-border bg-card text-foreground hover:border-accent'
                               }`}
                             >
                               {slot.local_start}
@@ -304,11 +306,9 @@ export function ExpandableBookingList({
                 )}
 
                 {/* Bookable Services list inside expanded Provider card */}
-                {active.kind === "provider" && (
+                {active.kind === 'provider' && (
                   <div className="space-y-2.5 rounded-2xl border border-border bg-surface-subtle p-4">
-                    <p className="text-xs font-medium text-foreground">
-                      Available Services
-                    </p>
+                    <p className="text-xs font-medium text-foreground">Available Services</p>
                     {loadingServices ? (
                       <p className="text-xs text-muted-foreground">Loading services...</p>
                     ) : !liveServices || liveServices.length === 0 ? (
@@ -354,20 +354,17 @@ export function ExpandableBookingList({
                       setActive(null);
                     }}
                   >
-                    {pickedSlot ? `Select service (${pickedSlot} IST)` : "Select this service"}
+                    {pickedSlot ? `Select service (${pickedSlot} IST)` : 'Select this service'}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 ) : (
                   <Button variant="default" size="sm" asChild>
-                    <Link
-                      href={buildBookingHref(active)}
-                      onClick={() => setActive(null)}
-                    >
-                      {active.kind === "service"
+                    <Link href={buildBookingHref(active)} onClick={() => setActive(null)}>
+                      {active.kind === 'service'
                         ? pickedSlot
                           ? `Book ${pickedSlot} IST`
-                          : "Choose Date & Book"
-                        : "View Schedule & Book"}
+                          : 'Choose Date & Book'
+                        : 'View Schedule & Book'}
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </Button>
@@ -381,14 +378,14 @@ export function ExpandableBookingList({
       {/* Card Grid or List */}
       <div
         className={
-          layout === "grid"
-            ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-            : "mx-auto w-full max-w-3xl divide-y divide-border rounded-2xl border border-border bg-card overflow-hidden"
+          layout === 'grid'
+            ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
+            : 'mx-auto w-full max-w-3xl divide-y divide-border rounded-2xl border border-border bg-card overflow-hidden'
         }
       >
         {items.map((item) => {
           const isSelected = Boolean(selectedId && item.id === selectedId);
-          return layout === "grid" ? (
+          return layout === 'grid' ? (
             <motion.div
               layoutId={`card-${item.kind}-${item.id}-${id}`}
               key={`${item.kind}-${item.id}`}
@@ -396,15 +393,15 @@ export function ExpandableBookingList({
               tabIndex={0}
               onClick={() => setActive(item)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
+                if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
                   setActive(item);
                 }
               }}
               className={`group flex flex-col justify-between rounded-2xl border p-5 text-left shadow-calm transition-all hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 isSelected
-                  ? "border-accent bg-accent/10 ring-1 ring-accent"
-                  : "border-border bg-card hover:border-foreground/30"
+                  ? 'border-accent bg-accent/10 ring-1 ring-accent'
+                  : 'border-border bg-card hover:border-foreground/30'
               }`}
             >
               <div className="space-y-3.5">
@@ -420,9 +417,7 @@ export function ExpandableBookingList({
                       {item.categoryLabel}
                     </Badge>
                   </div>
-                  <span className="text-sm font-semibold text-foreground">
-                    {item.priceLabel}
-                  </span>
+                  <span className="text-sm font-semibold text-foreground">{item.priceLabel}</span>
                 </motion.div>
 
                 <div className="space-y-1">
@@ -458,11 +453,11 @@ export function ExpandableBookingList({
                 <span
                   className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
                     isSelected
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary text-foreground group-hover:bg-primary group-hover:text-primary-foreground"
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-secondary text-foreground group-hover:bg-primary group-hover:text-primary-foreground'
                   }`}
                 >
-                  {isSelected ? "Selected" : "View & Book"}
+                  {isSelected ? 'Selected' : 'View & Book'}
                 </span>
               </div>
             </motion.div>
@@ -474,13 +469,13 @@ export function ExpandableBookingList({
               tabIndex={0}
               onClick={() => setActive(item)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
+                if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
                   setActive(item);
                 }
               }}
               className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:px-6 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                isSelected ? "bg-accent/10" : "hover:bg-surface-subtle"
+                isSelected ? 'bg-accent/10' : 'hover:bg-surface-subtle'
               }`}
             >
               <div className="flex items-center gap-4 min-w-0">
@@ -509,11 +504,11 @@ export function ExpandableBookingList({
                 <span
                   className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                     isSelected
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary text-foreground group-hover:bg-primary group-hover:text-primary-foreground"
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-secondary text-foreground group-hover:bg-primary group-hover:text-primary-foreground'
                   }`}
                 >
-                  {isSelected ? "Selected" : "View & Book"}
+                  {isSelected ? 'Selected' : 'View & Book'}
                 </span>
               </div>
             </motion.div>
@@ -522,8 +517,4 @@ export function ExpandableBookingList({
       </div>
     </>
   );
-}
-
-export default function ExpandableCardDemo() {
-  return null;
 }

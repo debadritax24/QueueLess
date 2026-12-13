@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -18,17 +18,40 @@ function toIsoDate(year: number, monthIndex: number, day: number): string {
   return `${year}-${m}-${d}`;
 }
 
+function parseSafeDate(isoDate?: string): Date {
+  if (isoDate && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+    const parsed = new Date(`${isoDate}T00:00:00`);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed;
+    }
+  }
+  return new Date();
+}
+
 export function AppointmentCalendar({
   selectedDate,
   onSelectDate,
   highlightedDates = {},
   disablePast = false,
 }: AppointmentCalendarProps) {
-  const initial = selectedDate ? new Date(`${selectedDate}T00:00:00`) : new Date();
-  const [cursor, setCursor] = useState({
-    year: initial.getFullYear(),
-    month: initial.getMonth(),
+  const [cursor, setCursor] = useState(() => {
+    const initial = parseSafeDate(selectedDate);
+    return {
+      year: initial.getFullYear(),
+      month: initial.getMonth(),
+    };
   });
+
+  useEffect(() => {
+    if (!selectedDate || !/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) return;
+    const parsed = parseSafeDate(selectedDate);
+    setCursor((prev) => {
+      const nextYear = parsed.getFullYear();
+      const nextMonth = parsed.getMonth();
+      if (prev.year === nextYear && prev.month === nextMonth) return prev;
+      return { year: nextYear, month: nextMonth };
+    });
+  }, [selectedDate]);
 
   const todayIso = useMemo(() => {
     const now = new Date();

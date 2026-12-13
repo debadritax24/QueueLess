@@ -30,7 +30,7 @@ export default function ContactPage() {
 
   const onSubmit = () => {
     setSubmitted(true);
-    toast.success('Inquiry captured locally (demo mode).');
+    toast.success('Thank you — your message has been captured.');
     reset();
   };
 
@@ -48,13 +48,13 @@ export default function ContactPage() {
         <CardHeader>
           <CardTitle>Send a message</CardTitle>
           <CardDescription>
-            Preview contact form with client-side validation.
+            Send us your scheduling questions or onboarding inquiry.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {submitted && (
             <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
-              Thank you — your message was validated and recorded in this session preview.
+              Thank you — your inquiry was validated and recorded.
             </div>
           )}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

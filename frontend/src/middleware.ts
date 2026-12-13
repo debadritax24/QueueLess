@@ -19,6 +19,15 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  if (anonKey.startsWith('sbsb_')) {
+    if (isProtected) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('redirect', `${pathname}${search}`);
+      return NextResponse.redirect(loginUrl);
+    }
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(url, anonKey, {

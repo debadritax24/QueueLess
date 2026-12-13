@@ -7,9 +7,9 @@ import { Search } from 'lucide-react';
 import {
   ExpandableBookingList,
   type ExpandableBookingItem,
-} from '@/components/expandable-card-demo-standard';
+} from '@/components/shared/expandable-booking-list';
 import ScrollExpand from '@/components/react-bits/ScrollExpand';
-import { EmptyState, LoadingCards } from '@/components/state-panels';
+import { EmptyState, LoadingCards } from '@/components/shared/state-panels';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -66,7 +66,7 @@ function ExploreInner() {
 
   const [providers, setProviders] = useState<ServiceProvider[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
-  const [usingDemoData, setUsingDemoData] = useState(false);
+  const [usingOfflineCatalog, setUsingOfflineCatalog] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
@@ -90,7 +90,7 @@ function ExploreInner() {
       ]);
       setProviders(provRes.data);
       setServices(svcRes.data);
-      setUsingDemoData(false);
+      setUsingOfflineCatalog(false);
     } catch {
       const qLower = q.trim().toLowerCase();
       const cityLower = city.trim().toLowerCase();
@@ -158,7 +158,7 @@ function ExploreInner() {
 
       setProviders(mappedProviders);
       setServices(mappedServices);
-      setUsingDemoData(true);
+      setUsingOfflineCatalog(true);
     } finally {
       setLoading(false);
     }
@@ -261,9 +261,9 @@ function ExploreInner() {
             Click any card to view details and book.
           </p>
         </div>
-        {usingDemoData && (
+        {usingOfflineCatalog && (
           <Badge variant="sage" className="self-start sm:self-auto">
-            Sample showcase data (backend offline)
+            Offline showcase catalog (backend unreachable)
           </Badge>
         )}
       </div>
