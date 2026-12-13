@@ -22,6 +22,8 @@ const FORWARDED_RESPONSE_HEADERS = [
   'ratelimit-reset',
 ] as const;
 
+const NULL_BODY_STATUSES = new Set([204, 205, 304]);
+
 function resolveBackendOrigin(): string | null {
   if (process.env.BACKEND_URL) {
     return process.env.BACKEND_URL;
@@ -94,8 +96,6 @@ async function proxyToBackend(
       const val = upstream.headers.get(name);
       if (val) responseHeaders.set(name, val);
     }
-
-const NULL_BODY_STATUSES = new Set([204, 205, 304]);
 
     return new NextResponse(
       NULL_BODY_STATUSES.has(upstream.status) ? null : upstream.body,
