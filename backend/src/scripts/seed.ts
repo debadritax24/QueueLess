@@ -15,12 +15,16 @@ async function runSeed() {
     email: string,
     password: string,
     fullName: string,
+    username: string,
     role: 'customer' | 'provider' | 'admin'
   ): Promise<string> => {
     const { data: listData } = await supabaseAdmin.auth.admin.listUsers({ perPage: 200 });
     const existing = listData?.users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
     if (existing) {
-      await supabaseAdmin.from('profiles').update({ role, full_name: fullName }).eq('id', existing.id);
+      await supabaseAdmin
+        .from('profiles')
+        .update({ role, full_name: fullName, username })
+        .eq('id', existing.id);
       return existing.id;
     }
 
@@ -29,6 +33,7 @@ async function runSeed() {
       password,
       email_confirm: true,
       user_metadata: {
+        username,
         full_name: fullName,
         role: role === 'admin' ? 'customer' : role,
       },
@@ -38,16 +43,16 @@ async function runSeed() {
     }
 
     if (role === 'admin') {
-      await supabaseAdmin.from('profiles').update({ role: 'admin' }).eq('id', data.user.id);
+      await supabaseAdmin.from('profiles').update({ role: 'admin', username }).eq('id', data.user.id);
     }
     return data.user.id;
   };
 
-  const adminId = await ensureAuthUser('admin@queueless.demo', 'QueueLess123!', 'Platform Admin', 'admin');
-  const customerId = await ensureAuthUser('customer@queueless.demo', 'QueueLess123!', 'Ananya Sharma', 'customer');
-  const clinicUserId = await ensureAuthUser('clinic@queueless.demo', 'QueueLess123!', 'Dr. Kavya Nair', 'provider');
-  const salonUserId = await ensureAuthUser('salon@queueless.demo', 'QueueLess123!', 'Rohan Deshmukh', 'provider');
-  const tutorUserId = await ensureAuthUser('tutor@queueless.demo', 'QueueLess123!', 'Siddharth Iyer', 'provider');
+  const adminId = await ensureAuthUser('admin@queueless.demo', 'QueueLess123!', 'Platform Admin', 'admin', 'admin');
+  const customerId = await ensureAuthUser('customer@queueless.demo', 'QueueLess123!', 'Ananya Sharma', 'ananya', 'customer');
+  const clinicUserId = await ensureAuthUser('clinic@queueless.demo', 'QueueLess123!', 'Dr. Kavya Nair', 'kavya_clinic', 'provider');
+  const salonUserId = await ensureAuthUser('salon@queueless.demo', 'QueueLess123!', 'Rohan Deshmukh', 'rohan_salon', 'provider');
+  const tutorUserId = await ensureAuthUser('tutor@queueless.demo', 'QueueLess123!', 'Siddharth Iyer', 'siddharth_tutor', 'provider');
 
   const providersInput = [
     {

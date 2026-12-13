@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { useAuth } from '@/components/auth-provider';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -49,6 +50,7 @@ const BLOG_ARTICLES = [
 ] as const;
 
 export function BlogAndCtaSection() {
+  const { openSignInModal, profile } = useAuth();
   const [activeArticle, setActiveArticle] = useState<(typeof BLOG_ARTICLES)[number] | null>(null);
 
   return (
@@ -123,8 +125,14 @@ export function BlogAndCtaSection() {
           </h2>
 
           <div>
-            <Button size="lg" variant="default" asChild className="px-7">
-              <Link href="/register">Get started free</Link>
+            <Button
+              type="button"
+              size="lg"
+              variant="default"
+              className="px-7"
+              onClick={() => openSignInModal()}
+            >
+              {profile ? 'Go to Dashboard' : 'Get Started'}
             </Button>
           </div>
         </div>

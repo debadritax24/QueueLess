@@ -70,16 +70,63 @@ export class InMemoryDataStore implements DataStore {
     return this.tokens.get(token) ?? null;
   }
 
+  async resolveEmailByIdentifier(identifier: string): Promise<string | null> {
+    const normalized = identifier.trim().toLowerCase();
+    if (!normalized) return null;
+
+    if (normalized.includes('@')) {
+      const match = Array.from(this.profiles.values()).find(
+        (p) => p.email.toLowerCase() === normalized
+      );
+      return match?.email ?? null;
+    }
+
+    const byUsername = Array.from(this.profiles.values()).find(
+      (p) => p.username?.toLowerCase() === normalized
+    );
+    return byUsername?.email ?? null;
+  }
+
+  async checkRegistrationAvailability(params: {
+    email?: string;
+    username?: string;
+  }): Promise<{ emailAvailable: boolean; usernameAvailable: boolean }> {
+    const emailNorm = params.email?.trim().toLowerCase();
+    const usernameNorm = params.username?.trim().toLowerCase();
+
+    const emailAvailable = emailNorm
+      ? !Array.from(this.profiles.values()).some((p) => p.email.toLowerCase() === emailNorm)
+      : true;
+
+    const usernameAvailable = usernameNorm
+      ? !Array.from(this.profiles.values()).some(
+          (p) => p.username?.toLowerCase() === usernameNorm
+        )
+      : true;
+
+    return { emailAvailable, usernameAvailable };
+  }
+
   async getProfileById(id: string): Promise<Profile | null> {
     return this.profiles.get(id) ?? null;
   }
 
   async updateProfile(
     id: string,
-    data: Partial<Pick<Profile, 'full_name' | 'phone' | 'timezone' | 'avatar_url'>>
+    data: Partial<Pick<Profile, 'username' | 'full_name' | 'phone' | 'timezone' | 'avatar_url'>>
   ): Promise<Profile> {
     const existing = this.profiles.get(id);
     if (!existing) throw new AppError(404, 'NOT_FOUND', 'Profile not found');
+    if (data.username) {
+      const normalized = data.username.trim().toLowerCase();
+      const taken = Array.from(this.profiles.values()).some(
+        (p) => p.id !== id && p.username?.toLowerCase() === normalized
+      );
+      if (taken) {
+        throw new AppError(409, 'DUPLICATE_RESOURCE', 'This username is already taken.');
+      }
+      data = { ...data, username: normalized };
+    }
     const updated = { ...existing, ...data, updated_at: new Date().toISOString() };
     this.profiles.set(id, updated);
     return updated;

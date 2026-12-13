@@ -1,0 +1,82 @@
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import type { EmailOtpType } from '@supabase/supabase-js';
+import { NextResponse, type NextRequest } from 'next/server';
+import { sanitizeRedirectPath } from '@/lib/auth';
+
+const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
+  'signup',
+  'invite',
+  'magiclink',
+  'recovery',
+  'email_change',
+  'email',
+]);
+
+export async function GET(request: NextRequest) {
+  const { searchParams } = request.nextUrl;
+  const code = searchParams.get('code');
+  const tokenHash = searchParams.get('token_hash');
+  const typeParam = searchParams.get('type');
+  const errorDesc = searchParams.get('error_description') || searchParams.get('error');
+
+  const safeNext = sanitizeRedirectPath(searchParams.get('next')) ?? '/dashboard/appointments';
+  const loginErrorUrl = (message: string) => {
+    const target = new URL('/login', request.url);
+    target.searchParams.set('error', message);
+    return target;
+  };
+
+  if (errorDesc) {
+    return NextResponse.redirect(loginErrorUrl(errorDesc));
+  }
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !anonKey || url.includes('your-project-ref') || anonKey.includes('your-supabase')) {
+    return NextResponse.redirect(
+      loginErrorUrl('Supabase credentials are not configured in root .env yet.')
+    );
+  }
+
+  const destination =
+    typeParam === 'recovery' && !searchParams.get('next') ? '/reset-password' : safeNext;
+  const successUrl = new URL(destination, request.url);
+  const response = NextResponse.redirect(successUrl);
+
+  const supabase = createServerClient(url, anonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet: Array<{ name: string; value: string; options: CookieOptions }>) {
+        cookiesToSet.forEach(({ name, value, options }) =>
+          response.cookies.set(name, value, options)
+        );
+      },
+    },
+  });
+
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      return NextResponse.redirect(loginErrorUrl(error.message));
+    }
+    return response;
+  }
+
+  if (tokenHash && typeParam && ALLOWED_OTP_TYPES.has(typeParam as EmailOtpType)) {
+    const { error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: typeParam as EmailOtpType,
+    });
+    if (error) {
+      return NextResponse.redirect(loginErrorUrl(error.message));
+    }
+    return response;
+  }
+
+  return NextResponse.redirect(
+    loginErrorUrl('Invalid or expired authentication callback link. Please try signing in again.')
+  );
+}

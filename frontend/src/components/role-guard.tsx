@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { Button } from '@/components/ui/button';
@@ -19,12 +19,14 @@ export function RoleGuard({
 }) {
   const { loading, configured, profile } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!loading && configured && !profile) {
-      router.replace('/login');
+      const target = pathname && pathname !== '/login' ? `/login?redirect=${encodeURIComponent(pathname)}` : '/login';
+      router.replace(target);
     }
-  }, [loading, configured, profile, router]);
+  }, [loading, configured, profile, pathname, router]);
 
   if (loading) {
     return (

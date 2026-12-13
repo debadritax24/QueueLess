@@ -2,11 +2,21 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/components/auth-provider';
+import { getDefaultDashboardPath } from '@/lib/auth';
 
 export default function DashboardIndexRedirect() {
   const router = useRouter();
+  const { loading, profile } = useAuth();
+
   useEffect(() => {
-    router.replace('/dashboard/appointments');
-  }, [router]);
-  return null;
+    if (loading) return;
+    router.replace(getDefaultDashboardPath(profile?.role));
+  }, [loading, profile, router]);
+
+  return (
+    <div className="mx-auto flex min-h-[50vh] max-w-md items-center justify-center px-4 text-sm text-muted-foreground">
+      Opening your QueueLess dashboard...
+    </div>
+  );
 }

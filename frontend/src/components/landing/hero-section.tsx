@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'motion/react';
 import { IconArrowRight, IconShieldCheck } from '@tabler/icons-react';
+import { useAuth } from '@/components/auth-provider';
 import { LiquidGlass } from '@/components/ui/liquid-glass';
 
 const GLASS_SHADOW =
@@ -12,6 +13,7 @@ const GLASS_SHADOW =
 
 export function HeroSection() {
   const router = useRouter();
+  const { openSignInModal, profile } = useAuth();
   const [query, setQuery] = useState('');
   const reduceMotion = useReducedMotion();
   const interaction = reduceMotion
@@ -114,16 +116,27 @@ export function HeroSection() {
               <motion.button
                 {...interaction}
                 type="submit"
-                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#FFF5E4] px-5 text-xs sm:text-sm font-semibold text-[#850E35] shadow-sm transition-colors hover:bg-[#FFC4C4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 px-5 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
               >
-                Get Started
+                Search
               </motion.button>
             </form>
           </LiquidGlass>
         </div>
 
-        {/* Secondary LiquidGlass Action Pair matching Aceternity LiquidGlassHeroDemo */}
+        {/* Primary CTA Pair: Get Started opens Sign-In popup (or Dashboard if signed in) */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <motion.div {...interaction}>
+            <button
+              type="button"
+              onClick={() => openSignInModal()}
+              className="inline-flex items-center gap-2 rounded-full bg-[#FFF5E4] px-6 py-2.5 text-xs sm:text-sm font-semibold text-[#850E35] shadow-sm transition-colors hover:bg-[#FFC4C4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
+            >
+              <span>{profile ? 'Go to Dashboard' : 'Get Started'}</span>
+              <IconArrowRight className="size-3.5" stroke={2} />
+            </button>
+          </motion.div>
+
           <motion.div {...interaction}>
             <Link href="/explore" className="inline-block rounded-full">
               <LiquidGlass

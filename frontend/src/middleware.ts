@@ -4,13 +4,18 @@ import { type NextRequest, NextResponse } from 'next/server';
 const PROTECTED_PREFIXES = ['/dashboard', '/provider', '/admin'];
 
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
   const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (!url || !anonKey || url.includes('your-project-ref')) {
+  if (
+    !url ||
+    !anonKey ||
+    url.includes('your-project-ref') ||
+    anonKey.includes('your-supabase')
+  ) {
     return NextResponse.next();
   }
 
@@ -33,13 +38,19 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let hasUser = false;
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    hasUser = Boolean(user);
+  } catch {
+    hasUser = false;
+  }
 
-  if (isProtected && !user) {
+  if (isProtected && !hasUser) {
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('redirect', pathname);
+    loginUrl.searchParams.set('redirect', `${pathname}${search}`);
     return NextResponse.redirect(loginUrl);
   }
 

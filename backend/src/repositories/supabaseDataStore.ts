@@ -63,6 +63,88 @@ export class SupabaseDataStore implements DataStore {
     return { id: data.user.id, email: data.user.email ?? '' };
   }
 
+  async resolveEmailByIdentifier(identifier: string): Promise<string | null> {
+    const normalized = identifier.trim().toLowerCase();
+    if (!normalized) return null;
+
+    if (normalized.includes('@')) {
+      const { data, error } = await this.db()
+        .from('profiles')
+        .select('email')
+        .ilike('email', normalized)
+        .maybeSingle();
+      if (error) throw mapDatabaseError(error);
+      return (data?.email as string | undefined) ?? null;
+    }
+
+    const { data, error } = await this.db()
+      .from('profiles')
+      .select('email')
+      .ilike('username', normalized)
+      .maybeSingle();
+
+    if (!error) {
+      return (data?.email as string | undefined) ?? null;
+    }
+
+    // Fallback if migration 005 (profiles.username) has not been applied yet
+    if (error.code === '42703') {
+      const { data: usersPage, error: listErr } = await this.db().auth.admin.listUsers({
+        perPage: 200,
+      });
+      if (listErr) throw mapDatabaseError(listErr);
+      const match = usersPage?.users.find(
+        (u) => String(u.user_metadata?.username ?? '').toLowerCase() === normalized
+      );
+      return match?.email ?? null;
+    }
+
+    throw mapDatabaseError(error);
+  }
+
+  async checkRegistrationAvailability(params: {
+    email?: string;
+    username?: string;
+  }): Promise<{ emailAvailable: boolean; usernameAvailable: boolean }> {
+    const emailNorm = params.email?.trim().toLowerCase();
+    const usernameNorm = params.username?.trim().toLowerCase();
+
+    let emailAvailable = true;
+    if (emailNorm) {
+      const { data, error } = await this.db()
+        .from('profiles')
+        .select('id')
+        .ilike('email', emailNorm)
+        .maybeSingle();
+      if (error) throw mapDatabaseError(error);
+      emailAvailable = !data;
+    }
+
+    let usernameAvailable = true;
+    if (usernameNorm) {
+      const { data, error } = await this.db()
+        .from('profiles')
+        .select('id')
+        .ilike('username', usernameNorm)
+        .maybeSingle();
+      if (!error) {
+        usernameAvailable = !data;
+      } else if (error.code === '42703') {
+        const { data: usersPage, error: listErr } = await this.db().auth.admin.listUsers({
+          perPage: 200,
+        });
+        if (listErr) throw mapDatabaseError(listErr);
+        usernameAvailable = !usersPage?.users.some(
+          (u) => String(u.user_metadata?.username ?? '').toLowerCase() === usernameNorm
+        );
+      } else {
+        throw mapDatabaseError(error);
+      }
+    }
+
+    return { emailAvailable, usernameAvailable };
+  }
+
   async getProfileById(id: string): Promise<Profile | null> {
     const { data, error } = await this.db()
       .from('profiles')
@@ -75,11 +157,15 @@ export class SupabaseDataStore implements DataStore {
 
   async updateProfile(
     id: string,
-    payload: Partial<Pick<Profile, 'full_name' | 'phone' | 'timezone' | 'avatar_url'>>
+    payload: Partial<Pick<Profile, 'username' | 'full_name' | 'phone' | 'timezone' | 'avatar_url'>>
   ): Promise<Profile> {
+    const normalizedPayload =
+      payload.username !== undefined && payload.username !== null
+        ? { ...payload, username: payload.username.trim().toLowerCase() }
+        : payload;
     const { data, error } = await this.db()
       .from('profiles')
-      .update(payload)
+      .update(normalizedPayload)
       .eq('id', id)
       .select('*')
       .single();

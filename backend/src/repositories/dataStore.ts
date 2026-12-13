@@ -32,10 +32,15 @@ export interface AdminProviderItem extends ServiceProvider {
 export interface DataStore {
   healthCheck(): Promise<boolean>;
   verifyAuthToken(token: string): Promise<{ id: string; email: string } | null>;
+  resolveEmailByIdentifier(identifier: string): Promise<string | null>;
+  checkRegistrationAvailability(params: {
+    email?: string;
+    username?: string;
+  }): Promise<{ emailAvailable: boolean; usernameAvailable: boolean }>;
   getProfileById(id: string): Promise<Profile | null>;
   updateProfile(
     id: string,
-    data: Partial<Pick<Profile, 'full_name' | 'phone' | 'timezone' | 'avatar_url'>>
+    data: Partial<Pick<Profile, 'username' | 'full_name' | 'phone' | 'timezone' | 'avatar_url'>>
   ): Promise<Profile>;
 
   getProviderByUserId(userId: string): Promise<ServiceProvider | null>;

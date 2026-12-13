@@ -1,127 +1,134 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
-import { z } from 'zod';
-import { useAuth } from '@/components/auth-provider';
-import { Button } from '@/components/ui/button';
+import React, { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { CalendarCheck2, ShieldCheck, Store } from 'lucide-react';
+import { SignInCard } from '@/components/auth/sign-in-card';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { apiRequest } from '@/lib/api';
-import { getSupabaseBrowserClient } from '@/lib/supabase/client';
-import type { Profile } from '@/types/api';
 
-const loginSchema = z.object({
-  email: z.string().email('Enter a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-});
+const ROLE_HIGHLIGHTS = [
+  {
+    icon: CalendarCheck2,
+    title: 'Customers',
+    description: 'Book verified IST slots, track live statuses, and reschedule without fees.',
+  },
+  {
+    icon: Store,
+    title: 'Service Providers',
+    description: 'Manage services, buffer gaps, split weekly shifts, and holiday overrides.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Platform Admins',
+    description: 'Approve local listings, inspect platform metrics, and triage user reports.',
+  },
+] as const;
 
-type LoginFormValues = z.infer<typeof loginSchema>;
-
-function LoginFormInner() {
-  const router = useRouter();
+function LoginPageInner() {
   const searchParams = useSearchParams();
-  const { refreshAuth, configured } = useAuth();
-  const [submitting, setSubmitting] = useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
-  });
-
-  const onSubmit = async (values: LoginFormValues) => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      toast.error('Configure Supabase keys in the root .env file first.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: values.email,
-        password: values.password,
-      });
-      if (error) {
-        toast.error(error.message);
-        return;
-      }
-
-      await refreshAuth();
-      const me = await apiRequest<{ profile: Profile }>('/auth/me', { auth: true });
-      const redirectParam = searchParams.get('redirect');
-      toast.success(`Welcome back, ${me.data.profile.full_name}`);
-
-      if (redirectParam) {
-        router.push(redirectParam);
-      } else if (me.data.profile.role === 'admin') {
-        router.push('/admin');
-      } else if (me.data.profile.role === 'provider') {
-        router.push('/provider');
-      } else {
-        router.push('/dashboard/appointments');
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to sign in');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const redirect = searchParams.get('redirect');
+  const error = searchParams.get('error');
+  const resetSuccess = searchParams.get('reset') === 'success';
+  const showForget = searchParams.get('mode') === 'forgot';
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-md items-center px-4 py-16">
-      <Card className="w-full">
-        <CardHeader>
-          <CardTitle className="font-serif text-3xl font-normal tracking-tight">
-            Sign in to QueueLess
-          </CardTitle>
-          <CardDescription>
-            Access your appointments, provider studio, or admin console.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="you@example.in" {...register('email')} />
-              {errors.email && <p className="text-xs text-rose-600 dark:text-rose-400">{errors.email.message}</p>}
+    <div className="mx-auto flex min-h-[calc(100vh-9rem)] max-w-6xl items-center px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+      <div className="grid w-full gap-6 lg:grid-cols-12 lg:items-stretch">
+        {/* Left Editorial Brand & Role Highlights Panel */}
+        <aside className="relative hidden overflow-hidden rounded-3xl hero-aurora-bg p-8 text-white shadow-elevated lg:col-span-5 lg:flex lg:flex-col lg:justify-between">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-4 rounded-2xl border border-white/[0.08]"
+          >
+            <span className="absolute -left-[3px] -top-[3px] h-1.5 w-1.5 bg-white/80" />
+            <span className="absolute -right-[3px] -top-[3px] h-1.5 w-1.5 bg-white/80" />
+            <span className="absolute -bottom-[3px] -left-[3px] h-1.5 w-1.5 bg-white/80" />
+            <span className="absolute -bottom-[3px] -right-[3px] h-1.5 w-1.5 bg-white/80" />
+          </div>
+
+          <div className="relative z-10 space-y-6">
+            <BrandLogo inverted />
+
+            <div className="space-y-3 pt-2">
+              <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-medium text-[#FFF5E4]">
+                QueueLess India &middot; IST Scheduling
+              </span>
+              <h1 className="font-serif text-3xl font-normal leading-[1.1] tracking-[-0.02em] text-white xl:text-[2.35rem]">
+                Welcome back to calmer scheduling.
+              </h1>
+              <p className="text-sm leading-relaxed text-zinc-200/85">
+                Sign in with your username or email and password to jump straight into your
+                QueueLess dashboard.
+              </p>
             </div>
+          </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" {...register('password')} />
-              {errors.password && <p className="text-xs text-rose-600 dark:text-rose-400">{errors.password.message}</p>}
-            </div>
+          <div className="relative z-10 my-8 space-y-3">
+            {ROLE_HIGHLIGHTS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/[0.07] p-3.5 backdrop-blur-sm"
+                >
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF5E4] text-[#850E35]">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-semibold text-[#FFF5E4]">{item.title}</div>
+                    <p className="text-xs leading-relaxed text-zinc-200/80">{item.description}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
-            <Button type="submit" variant="default" className="w-full" disabled={submitting || !configured}>
-              {submitting ? 'Signing in...' : 'Sign in'}
-            </Button>
+          <div className="relative z-10 flex items-center justify-between border-t border-white/15 pt-4 text-[11px] text-zinc-300/85">
+            <span>Conflict-free PostgreSQL locks</span>
+            <span>Supabase Auth</span>
+          </div>
+        </aside>
 
-            <p className="text-center text-sm text-muted-foreground">
-              New to QueueLess?{' '}
-              <Link href="/register" className="font-medium text-accent hover:underline">
-                Create an account
-              </Link>
-            </p>
-          </form>
-        </CardContent>
-      </Card>
+        {/* Right Sign-In Card */}
+        <div className="flex items-center lg:col-span-7">
+          <Card className="w-full rounded-3xl border-border/90 p-1 sm:p-2">
+            <CardHeader className="space-y-2 pb-4">
+              <p className="type-label">Sign In</p>
+              <CardTitle className="font-serif text-3xl font-normal tracking-tight sm:text-[2.15rem]">
+                Sign in to QueueLess
+              </CardTitle>
+              <CardDescription>
+                Enter your username or registered email and password, or recover access with a
+                magic link.
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent>
+              <SignInCard
+                redirectTo={redirect}
+                initialError={error}
+                resetSuccess={resetSuccess}
+                initialShowForgetCard={showForget}
+              />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="p-12 text-center text-sm text-muted-foreground">Loading...</div>}>
-      <LoginFormInner />
+    <Suspense
+      fallback={
+        <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-6xl items-center justify-center p-12 text-sm text-muted-foreground">
+          Loading sign-in...
+        </div>
+      }
+    >
+      <LoginPageInner />
     </Suspense>
   );
 }

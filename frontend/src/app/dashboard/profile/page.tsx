@@ -12,6 +12,7 @@ import { apiRequest } from '@/lib/api';
 
 export default function CustomerProfilePage() {
   const { profile, refreshAuth } = useAuth();
+  const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [timezone, setTimezone] = useState('Asia/Kolkata');
@@ -19,6 +20,7 @@ export default function CustomerProfilePage() {
 
   useEffect(() => {
     if (profile) {
+      setUsername(profile.username ?? '');
       setFullName(profile.full_name);
       setPhone(profile.phone ?? '');
       setTimezone(profile.timezone);
@@ -33,6 +35,7 @@ export default function CustomerProfilePage() {
         method: 'PATCH',
         auth: true,
         body: JSON.stringify({
+          ...(username.trim() ? { username: username.trim().toLowerCase() } : {}),
           full_name: fullName,
           phone: phone.trim() || null,
           timezone,
@@ -64,6 +67,15 @@ export default function CustomerProfilePage() {
               <div className="space-y-1.5">
                 <Label>Email</Label>
                 <Input value={profile?.email ?? ''} disabled />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="username">Username</Label>
+                <Input
+                  id="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="ananya_sharma"
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="full-name">Full Name</Label>

@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { useAuth } from '@/components/auth-provider';
 import { cn } from '@/lib/utils';
 
 const PLANS = [
@@ -42,6 +43,7 @@ const PLANS = [
 ] as const;
 
 export function PricingSection() {
+  const { openSignInModal } = useAuth();
   return (
     <section
       id="pricing"
@@ -98,18 +100,32 @@ export function PricingSection() {
                   {plan.description}
                 </p>
 
-                <Link
-                  href={plan.href}
-                  className={cn(
-                    'inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all',
-                    plan.highlighted
-                      ? 'bg-primary text-primary-foreground hover:opacity-90'
-                      : 'border border-border bg-surface-subtle text-foreground hover:bg-secondary'
-                  )}
-                >
-                  <span>{plan.cta}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                {plan.name === 'Personal' ? (
+                  <button
+                    type="button"
+                    onClick={() => openSignInModal()}
+                    className={cn(
+                      'inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all',
+                      'border border-border bg-surface-subtle text-foreground hover:bg-secondary'
+                    )}
+                  >
+                    <span>{plan.cta}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                ) : (
+                  <Link
+                    href={plan.href}
+                    className={cn(
+                      'inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all',
+                      plan.highlighted
+                        ? 'bg-primary text-primary-foreground hover:opacity-90'
+                        : 'border border-border bg-surface-subtle text-foreground hover:bg-secondary'
+                    )}
+                  >
+                    <span>{plan.cta}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
               </div>
 
               <div className="mt-8 border-t border-border/70 pt-4 space-y-2">

@@ -25,6 +25,7 @@ export type ReportStatus = 'open' | 'under_review' | 'resolved' | 'dismissed';
 export interface Profile {
   id: string;
   email: string;
+  username?: string | null;
   full_name: string;
   phone: string | null;
   avatar_url: string | null;
