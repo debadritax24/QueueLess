@@ -4,7 +4,7 @@
 
 QueueLess handles personal contact information (PII), business schedules, and transactional reservations across three distinct privilege levels (`customer`, `provider`, `admin`). Our security model follows **defense in depth**:
 
-1. **Zero Secret Exposure:** `SUPABASE_SERVICE_ROLE_KEY` exists strictly in backend environment variables (Render) and is never bundled into `frontend/` Next.js client code or `NEXT_PUBLIC_*` variables.
+1. **Zero Secret Exposure:** `SUPABASE_SERVICE_ROLE_KEY` exists strictly in backend environment variables (Vercel `backend` service / local `.env`) and is never bundled into `frontend/` Next.js client code or `NEXT_PUBLIC_*` variables. `frontend/next.config.ts`, `frontend/src/middleware.ts`, and `frontend/src/lib/supabase/client.ts` actively block `sb_secret_` keys from ever being exposed publicly.
 2. **Authoritative Backend Enforcement:** Frontend route guards improve UX, but all authentication, RBAC, ownership checks, input validation, and state transitions are enforced server-side in Express and PostgreSQL.
 3. **Database Row Level Security (RLS):** Even if an operation accesses PostgreSQL through a user-scoped client, RLS ensures rows are readable/writable only by authorized actors.
 4. **Least Privilege & Fail-Closed Design:** Missing tokens, malformed inputs, suspended accounts, or ambiguous roles immediately fail with `401`/`403`.
@@ -96,5 +96,6 @@ Helper SQL function `public.is_admin()` runs as `SECURITY DEFINER` with `SET sea
 | `NEXT_PUBLIC_API_URL` | Frontend | No | Express API base URL (read from root `.env` locally, `next.config.ts` filters strictly `NEXT_PUBLIC_*`) |
 | `SUPABASE_URL` | Backend | No | Project URL |
 | `SUPABASE_ANON_KEY` | Backend | No | Used for user-scoped client operations |
-| `SUPABASE_SERVICE_ROLE_KEY` | Backend | **YES** | Bypasses RLS; strictly restricted to Render env vars and local `.env` (gitignored) |
-| `FRONTEND_ORIGIN` | Backend | No | Exact CORS origin allowlist |
+| `SUPABASE_SERVICE_ROLE_KEY` | Backend | **YES** | Bypasses RLS; strictly restricted to Vercel `backend` service env vars and local `.env` (gitignored) |
+| `FRONTEND_ORIGIN` | Backend | No | Exact CORS origin allowlist (plus Vercel deployment origins) |
+| `NEXT_PUBLIC_SITE_URL` | Frontend | No | Canonical public origin for auth email/magic-link callbacks |

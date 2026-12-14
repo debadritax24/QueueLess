@@ -1,14 +1,15 @@
 # QueueLess — Smart Appointment Booking Platform
 
-QueueLess is a full-stack multi-role appointment scheduling and service discovery platform designed for small service-based businesses (clinics, salons, tutors, repair centers, and consultants). It eliminates manual spreadsheet/phone scheduling, prevents double bookings at the database level, enforces role-based access control, and gives customers, service providers, and platform administrators dedicated real-time dashboards.
+QueueLess is a full-stack, multi-role appointment scheduling and service discovery platform built for local service businesses (clinics, salons, tutors, repair centers, and consultants). It eliminates manual phone/spreadsheet scheduling, prevents double bookings at the database level using PostgreSQL `btree_gist` exclusion constraints, enforces defense-in-depth RBAC, and provides dedicated portals for customers, service providers, and platform administrators.
 
 ---
 
 ## Key Capabilities
 
-- **Customers:** Discover approved service providers, search and filter services, inspect real-time available time slots (timezone-aware and conflict-free), book appointments, track live status changes, reschedule, cancel (releasing slots automatically), and report abusive activity.
-- **Service Providers:** Manage business profile and onboarding approval status, create/update/deactivate services with custom durations and buffers, configure weekly working schedules and date-specific exceptions/holidays, accept or reject incoming bookings, manage appointment lifecycle (`confirmed` -> `in_progress` -> `completed` / `no_show`), and review appointment history & metrics.
-- **Administrators:** Monitor platform-wide health and bookings, approve/reject/suspend service providers, manage customer account status, intervene on disputed appointments, and investigate/resolve user-submitted activity reports.
+- **Authentication & Account Lifecycle:** Username or email sign-in, self-registration with email verification, magic-link authentication, password recovery (`/auth/callback` & `/reset-password`), and role-based portal routing.
+- **Customers:** Discover approved service providers, search and filter services, inspect real-time available time slots (timezone-aware, `Asia/Kolkata` default), book appointments, track status updates, reschedule, cancel (releasing slots atomically), manage profile settings, and report abusive activity.
+- **Service Providers:** Configure business profile and onboarding approval workflow, manage services with custom durations and buffer times, set weekly working hours and date-specific exceptions, approve/reject bookings, and manage appointment lifecycle (`confirmed` -> `in_progress` -> `completed` / `no_show`).
+- **Administrators:** Protected `/admin` portal (hidden from public navigation and enforced in Next.js middleware + Express RBAC + PostgreSQL RLS) to approve/suspend providers, manage user status, intervene on appointments, and resolve activity reports.
 
 ---
 
@@ -16,12 +17,12 @@ QueueLess is a full-stack multi-role appointment scheduling and service discover
 
 | Layer | Technology |
 |---|---|
-| Frontend | Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui |
-| Backend | Node.js, Express.js, TypeScript, Zod |
-| Database & Auth | Supabase (PostgreSQL, Supabase Auth, Supabase JS, Row Level Security) |
-| API Communication | REST JSON API (`/api/v1`) |
-| Testing | Vitest, Supertest, Playwright (planned in implementation phase) |
-| Deployment | Vercel (Frontend), Render (Backend), Supabase Cloud (DB & Auth) |
+| Frontend | Next.js 15 (App Router, Node.js Middleware), React 19, TypeScript, Tailwind CSS, shadcn/ui |
+| Backend | Node.js, Express.js, TypeScript, Zod, Luxon |
+| Database & Auth | Supabase Cloud (PostgreSQL, Supabase Auth, `@supabase/ssr`, Row Level Security) |
+| API Communication | Same-origin `/api/v1/[...path]` proxy -> internal Express service via `BACKEND_URL` |
+| Testing & Quality | Vitest, Supertest, ESLint, TypeScript `tsc --noEmit` |
+| Deployment | Vercel Multi-Service Project (`frontend` public + `backend` internal-only), Supabase Cloud |
 
 ---
 
@@ -29,109 +30,111 @@ QueueLess is a full-stack multi-role appointment scheduling and service discover
 
 ```text
 QueueLess/
-├── README.md                   # Project overview & setup instructions
+├── README.md                   # Project overview, local setup & deployment guide
+├── vercel.json                 # Vercel Services config (public frontend + internal backend)
 ├── .env.example                # Unified root environment template
-├── docs/
-│   ├── problem-statement.md    # Problem definition, objectives, and scope
-│   ├── requirements.md         # Functional & non-functional requirements
-│   ├── architecture.md         # System architecture, workflows & Mermaid diagrams
-│   ├── database-design.md      # PostgreSQL schema, constraints, indexes & ERD
-│   ├── api-documentation.md    # REST API specification, schemas & error codes
-│   ├── user-flows.md           # Customer, provider, and admin workflows
-│   ├── security.md             # AuthN, AuthZ, RLS policies & data protection
-│   ├── testing.md              # Test strategy, test cases & edge-case matrix
-│   ├── development-log.md      # Chronological engineering log & decisions
-│   └── memory.md               # Cross-session project memory
-├── frontend/                   # Next.js + Tailwind CSS + shadcn/ui (Vercel)
-├── backend/                    # Node.js + Express.js + TypeScript API (Render)
-└── supabase/                   # SQL migrations, combined_schema.sql, RLS & seed scripts
+├── docs/                       # Architecture, DB design, API spec, security & testing docs
+├── frontend/                   # Next.js 15 App Router UI + /api/v1 proxy + Node.js middleware
+├── backend/                    # Express.js TypeScript REST API (internal service) + Vitest suite
+└── supabase/                   # SQL migrations (001–007), combined_schema.sql, RLS & seed helpers
 ```
-
-> **Current Phase:** Architecture & Specification Design Complete. Implementation scaffolding (`/supabase`, `/backend`, `/frontend`) follows documentation review.
 
 ---
 
-## Architecture Highlights
+## Architecture & Security Highlights
 
-1. **Zero Double-Booking Guarantee:** Slot reservations run inside atomic PostgreSQL RPC transactions (`create_appointment_atomic`, `reschedule_appointment_atomic`) backed by a PostgreSQL `btree_gist` exclusion constraint on `(provider_id, tstzrange(start_at, blocked_until, '[)'))` for active booking statuses (`pending`, `confirmed`, `in_progress`).
-2. **Automatic Slot Release:** Transitioning an appointment to `cancelled` or `rejected` automatically excludes it from the partial exclusion index, immediately freeing the slot for other customers.
-3. **Defense-in-Depth Security:** Every protected Express route verifies the Supabase JWT server-side, loads the live profile/role from PostgreSQL, enforces RBAC and ownership checks, and coordinates with Supabase Row Level Security (RLS). Secret keys (`SUPABASE_SERVICE_ROLE_KEY`) never leave the backend.
+1. **Zero Double-Booking Guarantee:** Reservations run inside atomic PostgreSQL RPCs (`create_appointment_atomic`, `reschedule_appointment_atomic`) backed by a `btree_gist` exclusion constraint on `(provider_id, tstzrange(start_at, blocked_until, '[)'))` for active booking statuses (`pending`, `confirmed`, `in_progress`).
+2. **Internal-Only Backend Service on Vercel:** `vercel.json` exposes only `frontend` publicly (`/(.*)`) and keeps `backend` internal. Server-side requests to `/api/v1/[...path]` proxy to `backend` using Vercel's injected `BACKEND_URL` service binding.
+3. **Defense-in-Depth Auth & RBAC:**
+   - Next.js Node.js middleware (`frontend/src/middleware.ts`) protects `/dashboard/*`, `/provider/*`, and `/admin/*`, verifying `role === 'admin'` and `is_active` server-side before rendering `/admin/*`.
+   - Express `authenticate` and `requireRole` middleware verify Supabase JWTs and live PostgreSQL profile state on every protected API call.
+   - `SUPABASE_SERVICE_ROLE_KEY` stays strictly server-side; `next.config.ts`, `middleware.ts`, and `client.ts` actively refuse to expose `sb_secret_` keys in `NEXT_PUBLIC_*`.
 
 ---
 
 ## Prerequisites
 
-- **Node.js** `>= 20.x` (tested with Node `v26.13.1` / npm `11.20.0`)
-- **Git**
-- A **Supabase** project (URL, `anon` public key, and `service_role` secret key)
+- **Node.js** `>= 20.x` (tested on Node `v26.13.1` / npm `11.20.0`)
+- **Supabase** project (Project URL, Publishable/Anon key, Secret/`service_role` key, and PostgreSQL connection URI)
+- **Vercel CLI** (optional, for running both services together via `vercel dev`)
 
 ---
 
 ## Environment Configuration
 
-QueueLess uses a **single unified root `.env` file** (copied from `.env.example`, never committed to Git). `frontend/next.config.ts` forwards only `NEXT_PUBLIC_*` variables to the client bundle—`SUPABASE_SERVICE_ROLE_KEY` stays strictly server-side in `backend`.
-
-### Root `.env`
+QueueLess uses a **single unified root `.env` file** copied from [`.env.example`](./.env.example) (never committed to Git):
 
 ```env
+# Backend (Express.js API — NEVER exposed to browser)
 PORT=4000
 NODE_ENV=development
 FRONTEND_ORIGIN=http://localhost:3000
 SUPABASE_URL=https://your-project-ref.supabase.co
-SUPABASE_ANON_KEY=your-supabase-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+SUPABASE_ANON_KEY=your-supabase-publishable-or-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-secret-or-service-role-key
 
+# Frontend (Public NEXT_PUBLIC_* keys only)
 NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-publishable-or-anon-key
+
+# Database URI for migrations (URL-encode special characters in password)
+DATABASE_URL=postgresql://postgres:YOUR_DB_PASSWORD@db.your-project-ref.supabase.co:5432/postgres
+```
+
+> [!IMPORTANT]
+> `SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL` must be the project base URL (`https://<project-ref>.supabase.co`), **without** `/rest/v1/`.
+
+---
+
+## Local Setup & Commands
+
+### 1. Install Dependencies
+```bash
+cp .env.example .env
+npm install
+```
+
+### 2. Push Supabase Database Migrations (`001`–`007`)
+```bash
+npm run db:push
+```
+This applies [migrations `001`–`007`](./supabase/README.md) (`initial_schema`, `rls_policies`, `atomic_rpcs`, `india_defaults`, `username_support`, `security_hardening`, `schema_grants`) and verifies all 8 tables and 3 atomic RPCs.
+
+### 3. Run Locally
+```bash
+npm run dev            # Runs Express (:4000) and Next.js (:3000) concurrently
+```
+Or test Vercel Services locally with automatic `BACKEND_URL` binding:
+```bash
+vercel dev
+```
+
+### 4. Verify Typecheck, Lint, Tests & Production Build
+```bash
+npm run typecheck      # Runs tsc --noEmit in both backend and frontend
+npm run lint           # Runs Next.js ESLint check
+npm test               # Runs backend Vitest unit + API integration suite
+npm run build          # Builds backend TypeScript + frontend Next.js production bundle
 ```
 
 ---
 
-## Setup & Execution Instructions
+## Vercel & Supabase Production Checklist
 
-### 1. Database Setup (Supabase)
-1. Open your Supabase Dashboard **SQL Editor**.
-2. Run [supabase/combined_schema.sql](./supabase/combined_schema.sql) (or run `supabase/migrations/001` through `003` in numerical order):
-   - Extensions (`pgcrypto`, `btree_gist`) and custom enums
-   - Core tables (`profiles`, `service_providers`, `services`, `provider_availability`, `provider_availability_exceptions`, `appointments`, `appointment_status_history`, `activity_reports`)
-   - Indexes, triggers, and exclusion constraints
-   - Atomic transactional RPC functions
-   - Row Level Security (RLS) policies
-3. After updating `SUPABASE_SERVICE_ROLE_KEY` in `.env` with your project's Secret / `service_role` key, optionally run `npm run seed` to create demo users and sample providers.
-
-### 2. Install & Run Locally (Single Root `node_modules`)
-
-Dependencies are managed via **npm workspaces** (`frontend` and `backend` share a single root `node_modules/`):
-
-```bash
-cp .env.example .env   # Fill in your Supabase credentials
-npm install            # Installs dependencies once at repo root
-npm run dev            # Starts Express (:4000) and Next.js (:3000) together
-```
-
-Or run each workspace individually:
-```bash
-npm run dev:backend
-npm run dev:frontend
-```
-
-### 3. Running Checks & Tests
-```bash
-npm test       # Runs backend Vitest unit + API integration suite
-npm run lint   # Runs Next.js ESLint check
-npm run build  # Builds both backend and frontend
-```
-
----
-
-## Deployment Overview
-
-| Service | Platform | Root Directory | Build Command | Start Command |
-|---|---|---|---|---|
-| Frontend | Vercel | `frontend` | `npm run build` | Managed by Next.js / Vercel |
-| Backend | Render | `backend` | `npm install && npm run build` | `npm start` |
-| Database / Auth | Supabase | `supabase` | SQL Migrations | Managed PostgreSQL |
+1. **Vercel Environment Variables (`Production` & `Preview`):**
+   - Set `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `FRONTEND_ORIGIN`, `NEXT_PUBLIC_SITE_URL`, and `NEXT_PUBLIC_API_URL=/api/v1`.
+   - Do **not** set `NODE_ENV=development` in Vercel Production.
+   - Keep **Enable access to System Environment Variables** checked so `VERCEL_PROJECT_PRODUCTION_URL` and `BACKEND_URL` resolve automatically.
+2. **Supabase Dashboard → Authentication → URL Configuration:**
+   - **Site URL:** `https://<your-vercel-domain>`
+   - **Redirect URLs:**
+     - `https://<your-vercel-domain>/auth/callback`
+     - `https://*.vercel.app/auth/callback`
+     - `http://localhost:3000/auth/callback` *(for local development)*
+3. **Promoting an Admin User:**
+   See [supabase/README.md](./supabase/README.md#creating-an-administrator-account) for promoting a registered user via SQL (`admin` cannot be self-assigned during public registration).
 
 ---
 

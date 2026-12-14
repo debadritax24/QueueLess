@@ -4,12 +4,12 @@
 
 QueueLess follows a **decoupled three-tier web architecture**:
 
-1. **Presentation Layer (`frontend/` — Next.js on Vercel):**
-   - Server and Client Components using Next.js App Router, TypeScript, Tailwind CSS, and shadcn/ui.
-   - Integrates with **Supabase Auth** (`@supabase/ssr`) for user authentication, session cookies, and JWT retrieval.
-   - Communicates with the Express REST API over HTTPS (`Authorization: Bearer <access_token>`) for all business workflows, slot computation, and role-protected operations.
-2. **Application & Business Logic Layer (`backend/` — Node.js + Express.js on Render):**
-   - Stateless REST API server (`/api/v1`) written in TypeScript.
+1. **Presentation & Proxy Layer (`frontend/` — Public Vercel Service):**
+   - Server and Client Components using Next.js 15 App Router, TypeScript, Tailwind CSS, and shadcn/ui.
+   - Integrates with **Supabase Auth** (`@supabase/ssr`) using Node.js middleware (`runtime: 'nodejs'`) for session verification and server-side `/admin/*` role enforcement.
+   - Proxies browser `/api/v1/*` requests through `frontend/src/app/api/v1/[...path]/route.ts` to the internal-only Express service via Vercel's `BACKEND_URL` service binding.
+2. **Application & Business Logic Layer (`backend/` — Internal-Only Vercel Service):**
+   - Stateless Express.js REST API (`/api/v1`) written in TypeScript, not directly exposed on public internet routes.
    - Validates all request inputs with **Zod**, verifies Supabase JWTs server-side, checks user `is_active` and `role` from PostgreSQL, enforces business state machines, and delegates atomic scheduling operations to PostgreSQL RPCs.
    - Holds `SUPABASE_SERVICE_ROLE_KEY` exclusively on the server for controlled administrative and transactional operations after strict authorization checks.
 3. **Data & Identity Layer (`supabase/` — Supabase PostgreSQL + Supabase Auth):**
@@ -27,12 +27,9 @@ flowchart LR
         SupaClient["Supabase Browser / SSR Auth Client"]
     end
 
-    subgraph Vercel["Vercel Hosting"]
-        NextSSR["Next.js Server & Route Middleware"]
-    end
-
-    subgraph Render["Render Hosting"]
-        Express["Express.js REST API (/api/v1)"]
+    subgraph Vercel["Vercel Multi-Service Project"]
+        NextSSR["frontend: Next.js App Router, Node.js Middleware & /api/v1 Proxy"]
+        Express["backend (Internal Only via BACKEND_URL): Express.js REST API"]
         AuthMW["Auth & RBAC Middleware"]
         SlotSvc["Slot Availability Engine"]
         ApptSvc["Appointment & State Machine Service"]
