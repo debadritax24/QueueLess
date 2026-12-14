@@ -20,7 +20,6 @@ const SLIDES = [
 
 export function SlideDeckController() {
   const [activeId, setActiveId] = useState<string>('hero');
-  const [isOnDarkHero, setIsOnDarkHero] = useState<boolean>(true);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -38,12 +37,6 @@ export function SlideDeckController() {
 
     const updateActiveSlide = () => {
       const centerY = window.innerHeight / 2;
-      const heroEl = document.getElementById('hero');
-      if (heroEl) {
-        const heroRect = heroEl.getBoundingClientRect();
-        setIsOnDarkHero(heroRect.top <= centerY && heroRect.bottom >= centerY);
-      }
-
       let currentId = elements[0].id;
       for (const el of elements) {
         const rect = el.getBoundingClientRect();
@@ -93,24 +86,12 @@ export function SlideDeckController() {
         disabled={activeIdx <= 0}
         onClick={() => jumpTo(SLIDES[Math.max(0, activeIdx - 1)].id)}
         aria-label="Previous slide"
-        className={cn(
-          'inline-flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition-all disabled:opacity-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          isOnDarkHero
-            ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-            : 'border-border bg-card/85 text-foreground hover:bg-secondary'
-        )}
+        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card/85 text-foreground shadow-calm backdrop-blur-md transition-all hover:bg-secondary disabled:opacity-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ChevronUp className="h-3.5 w-3.5" />
       </button>
 
-      <div
-        className={cn(
-          'flex flex-col items-center gap-1 rounded-full border px-1.5 py-2 backdrop-blur-md transition-colors',
-          isOnDarkHero
-            ? 'border-white/15 bg-black/25'
-            : 'border-border bg-card/80 shadow-calm'
-        )}
-      >
+      <div className="flex flex-col items-center gap-1 rounded-full border border-border bg-card/80 px-1.5 py-2 shadow-calm backdrop-blur-md transition-colors">
         {SLIDES.map((slide, idx) => {
           const isCurrent = slide.id === activeId;
           return (
@@ -127,11 +108,7 @@ export function SlideDeckController() {
                 className={cn(
                   'rounded-full transition-all duration-200',
                   isCurrent
-                    ? isOnDarkHero
-                      ? 'h-2.5 w-2.5 bg-white scale-110'
-                      : 'h-2.5 w-2.5 bg-foreground scale-110'
-                    : isOnDarkHero
-                    ? 'h-1.5 w-1.5 bg-white/40 group-hover:bg-white/80'
+                    ? 'h-2.5 w-2.5 bg-primary scale-110'
                     : 'h-1.5 w-1.5 bg-muted-foreground/40 group-hover:bg-foreground/80'
                 )}
               />
@@ -145,12 +122,7 @@ export function SlideDeckController() {
         disabled={activeIdx >= SLIDES.length - 1}
         onClick={() => jumpTo(SLIDES[Math.min(SLIDES.length - 1, activeIdx + 1)].id)}
         aria-label="Next slide"
-        className={cn(
-          'inline-flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition-all disabled:opacity-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          isOnDarkHero
-            ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-            : 'border-border bg-card/85 text-foreground hover:bg-secondary'
-        )}
+        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card/85 text-foreground shadow-calm backdrop-blur-md transition-all hover:bg-secondary disabled:opacity-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ChevronDown className="h-3.5 w-3.5" />
       </button>

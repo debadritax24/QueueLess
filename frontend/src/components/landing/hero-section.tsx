@@ -1,179 +1,285 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'motion/react';
-import { IconArrowRight, IconShieldCheck } from '@tabler/icons-react';
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Sparkles, Star } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-provider';
-import { LiquidGlass } from '@/components/ui/liquid-glass';
 
-const GLASS_SHADOW =
-  'shadow-[0_10px_40px_rgb(0_0_0/0.22),inset_0_1px_0_rgb(255_255_255/0.35)]';
+const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
 
 export function HeroSection() {
-  const router = useRouter();
-  const { openSignInModal, profile } = useAuth();
-  const [query, setQuery] = useState('');
+  const { openSignInModal, profile, loading } = useAuth();
   const reduceMotion = useReducedMotion();
-  const interaction = reduceMotion
-    ? {}
-    : { whileHover: { scale: 1.03 }, whileTap: { scale: 0.97 } };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = query.trim();
-    if (trimmed) {
-      router.push(`/explore?q=${encodeURIComponent(trimmed)}`);
-    } else {
-      router.push('/explore');
-    }
+  // Fixed deterministic initial state to guarantee zero SSR/client hydration mismatch
+  const [viewYear, setViewYear] = useState(2026);
+  const [viewMonth, setViewMonth] = useState(11); // December (0-indexed)
+  const [selectedDay, setSelectedDay] = useState(12);
+
+  const daysMatrix = useMemo(() => {
+    const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+    const totalDays = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const cells: Array<number | null> = [];
+    for (let i = 0; i < firstWeekday; i++) cells.push(null);
+    for (let d = 1; d <= totalDays; d++) cells.push(d);
+    return cells;
+  }, [viewYear, viewMonth]);
+
+  const shiftMonth = (delta: number) => {
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    const nextTotalDays = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+    setSelectedDay((prev) => Math.min(prev, nextTotalDays));
   };
+
+  const monthLabel = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+  const shortMonth = MONTH_NAMES[viewMonth].slice(0, 3);
+
+  const fadeUp = (delay: number) =>
+    reduceMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 14 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.5, delay, ease: [0.16, 1, 0.3, 1] as const },
+        };
 
   return (
     <section
       id="hero"
-      className="relative isolate flex min-h-[100dvh] flex-col justify-center overflow-hidden hero-aurora-bg pt-24 pb-14 sm:pt-28 sm:pb-16 text-white snap-start"
+      className="relative overflow-hidden bg-gradient-to-b from-[#FFF9F0] via-[#FFF9F0] to-[#FFF5E4]/65 dark:from-[#16090E] dark:via-[#16090E] dark:to-[#1F0E15] pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-16 snap-start"
     >
-      {/* Subtle architectural grid lines & 4 corner white square intersection dots */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8"
-      >
-        <div className="relative h-full w-full">
-          <div className="absolute inset-y-0 left-6 sm:left-14 w-px bg-white/[0.07]" />
-          <div className="absolute inset-y-0 right-6 sm:right-14 w-px bg-white/[0.07]" />
-          <div className="absolute inset-x-0 top-16 sm:top-20 h-px bg-white/[0.07]" />
-          <div className="absolute inset-x-0 bottom-12 sm:bottom-16 h-px bg-white/[0.07]" />
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+          {/* Left Editorial Column */}
+          <div className="lg:col-span-6 space-y-6">
+            <motion.div {...fadeUp(0)}>
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#F5C6CE] bg-[#FFEFEF] px-3.5 py-1.5 text-xs font-medium text-[#850E35] dark:border-[#850E35]/60 dark:bg-[#850E35]/20 dark:text-[#FFC4C4]">
+                <Star
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 fill-[#850E35] text-[#850E35] dark:fill-[#EE6983] dark:text-[#EE6983]"
+                />
+                <span>Trusted by over 300+ clinics, salons &amp; studios</span>
+              </div>
+            </motion.div>
 
-          {/* Four small white square dots marking the central frame intersections */}
-          <span className="absolute left-6 sm:left-14 top-16 sm:top-20 -translate-x-1/2 -translate-y-1/2 h-1.5 w-1.5 bg-white/90" />
-          <span className="absolute right-6 sm:right-14 top-16 sm:top-20 translate-x-1/2 -translate-y-1/2 h-1.5 w-1.5 bg-white/90" />
-          <span className="absolute left-6 sm:left-14 bottom-12 sm:bottom-16 -translate-x-1/2 translate-y-1/2 h-1.5 w-1.5 bg-white/90" />
-          <span className="absolute right-6 sm:right-14 bottom-12 sm:bottom-16 translate-x-1/2 translate-y-1/2 h-1.5 w-1.5 bg-white/90" />
-        </div>
-      </div>
-
-      <div className="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6">
-        {/* Top LiquidGlass Refractive Pill Badge */}
-        <div className="mb-7 flex justify-center">
-          <motion.div {...interaction} className="inline-flex rounded-full">
-            <Link
-              href="/explore"
-              className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
+            <motion.h1
+              {...fadeUp(0.06)}
+              className="font-serif text-4xl font-normal tracking-[-0.028em] leading-[1.05] text-[#380E1C] dark:text-[#FFF5E4] sm:text-5xl lg:text-[4.1rem]"
             >
-              <LiquidGlass
-                surface="dark"
-                tint={0.12}
-                scale={24}
-                bevelDepth={10}
-                aberration={2}
-                className={GLASS_SHADOW}
-                contentClassName="flex items-center gap-2 py-1.5 pr-3.5 pl-1.5 text-xs sm:text-[13px]"
-              >
-                <span className="rounded-full bg-[#FFF5E4] px-2 py-0.5 text-[11px] font-semibold text-[#850E35]">
-                  New
-                </span>
-                <span className="text-white/90">Free instant IST slot booking</span>
-                <IconArrowRight className="size-3.5 text-white/75" stroke={1.8} />
-              </LiquidGlass>
-            </Link>
-          </motion.div>
-        </div>
+              The new standard
+              <span className="block">
+                for <em className="italic text-[#850E35] dark:text-[#EE6983]">modern scheduling.</em>
+              </span>
+            </motion.h1>
 
-        {/* Centered Editorial Serif Headline */}
-        <h1 className="mx-auto max-w-3xl font-serif text-4xl font-normal tracking-[-0.025em] leading-[1.05] text-white sm:text-6xl lg:text-[4.35rem] [text-shadow:0_2px_20px_rgb(0_0_0/0.25)] animate-fade-up">
-          Book, schedule, &amp; manage with one calm app
-        </h1>
-
-        {/* Subheadline */}
-        <p className="mx-auto mt-6 max-w-xl text-sm leading-relaxed text-zinc-200/85 sm:text-base [text-shadow:0_1px_10px_rgb(0_0_0/0.28)]">
-          Join thousands across India managing their time better with instant IST slot booking,
-          smart buffer scheduling, and zero hidden fees.
-        </p>
-
-        {/* LiquidGlass Refractive Discovery Pill Form */}
-        <div className="mx-auto mt-9 max-w-md">
-          <LiquidGlass
-            surface="dark"
-            tint={0.1}
-            scale={28}
-            bevelDepth={12}
-            aberration={3}
-            className={GLASS_SHADOW}
-          >
-            <form
-              onSubmit={handleSubmit}
-              className="flex items-center gap-2 p-1.5"
-              role="search"
-              aria-label="Search providers or services"
+            <motion.p
+              {...fadeUp(0.12)}
+              className="max-w-lg text-base leading-relaxed text-[#7E4A59] dark:text-muted-foreground sm:text-[17px]"
             >
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search clinic, salon, or city"
-                aria-label="Search service or city"
-                className="h-10 flex-1 min-w-0 bg-transparent px-4 text-sm text-white placeholder:text-zinc-300/75 focus:outline-none"
-              />
+              Book appointments, manage queues and never wait again — with QueueLess.
+            </motion.p>
+
+            <motion.div {...fadeUp(0.18)} className="flex flex-wrap items-center gap-4 pt-1">
               <motion.button
-                {...interaction}
-                type="submit"
-                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 px-5 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
+                type="button"
+                whileHover={reduceMotion ? undefined : { y: -1 }}
+                whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                onClick={() => openSignInModal()}
+                className="inline-flex items-center gap-2 rounded-full bg-[#850E35] px-6 py-3 text-sm font-semibold text-white shadow-calm transition-colors hover:bg-[#6E0B2C] dark:bg-[#EE6983] dark:text-[#16090E] dark:hover:bg-[#FF8098] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
-                Search
+                <span>{!loading && profile ? 'Go to Dashboard' : 'Get Started Free'}</span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </motion.button>
-            </form>
-          </LiquidGlass>
-        </div>
 
-        {/* Primary CTA Pair: Get Started opens Sign-In popup (or Dashboard if signed in) */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <motion.div {...interaction}>
-            <button
-              type="button"
-              onClick={() => openSignInModal()}
-              className="inline-flex items-center gap-2 rounded-full bg-[#FFF5E4] px-6 py-2.5 text-xs sm:text-sm font-semibold text-[#850E35] shadow-sm transition-colors hover:bg-[#FFC4C4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
-            >
-              <span>{profile ? 'Go to Dashboard' : 'Get Started'}</span>
-              <IconArrowRight className="size-3.5" stroke={2} />
-            </button>
-          </motion.div>
-
-          <motion.div {...interaction}>
-            <Link
-              href="/explore"
-              className="inline-block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
-            >
-              <LiquidGlass
-                surface="dark"
-                tint={0.16}
-                scale={28}
-                bevelDepth={10}
-                className={GLASS_SHADOW}
-                contentClassName="flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-medium text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]"
+              <Link
+                href="/explore"
+                className="group inline-flex items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium text-[#380E1C] dark:text-foreground transition-colors hover:text-[#850E35] dark:hover:text-[#EE6983] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span>Explore live slots</span>
-                <IconArrowRight className="size-3.5" stroke={1.8} />
-              </LiquidGlass>
-            </Link>
-          </motion.div>
+                <span>Explore Services</span>
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#E6B8C1] dark:border-border bg-card transition-transform group-hover:translate-x-0.5 group-hover:border-[#850E35]/50 dark:group-hover:border-[#EE6983]/60"
+                >
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </Link>
+            </motion.div>
+          </div>
 
-          <motion.div {...interaction}>
-            <Link
-              href="/register?role=provider"
-              className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs sm:text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
-            >
-              List your business
-            </Link>
+          {/* Right Scheduling Illustration Column */}
+          <motion.div
+            {...fadeUp(0.14)}
+            className="lg:col-span-6 relative flex items-center justify-center py-4 lg:justify-end"
+          >
+            <div className="relative w-full max-w-[390px] sm:max-w-[420px] pb-10 sm:pr-4">
+              {/* Soft blush organic background shapes & fine rose-line accent rings */}
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-0">
+                <div className="absolute -left-6 top-6 h-56 w-56 rounded-[46%_54%_62%_38%/48%_44%_56%_52%] bg-[#FFC4C4]/45 dark:bg-[#850E35]/20 blur-[1px]" />
+                <div className="absolute -right-4 bottom-8 h-48 w-52 rounded-[58%_42%_45%_55%/52%_58%_42%_48%] bg-[#FFE2E2]/60 dark:bg-[#EE6983]/15" />
+
+                <svg
+                  viewBox="0 0 420 340"
+                  fill="none"
+                  className="absolute -inset-4 h-[108%] w-[108%] text-[#C78596]/45 dark:text-[#EE6983]/30"
+                >
+                  <ellipse
+                    cx="118"
+                    cy="185"
+                    rx="108"
+                    ry="72"
+                    transform="rotate(-18 118 185)"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                  />
+                  <ellipse
+                    cx="315"
+                    cy="145"
+                    rx="94"
+                    ry="62"
+                    transform="rotate(20 315 145)"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                  />
+                </svg>
+
+                {/* Four-point editorial star accent */}
+                <Sparkles
+                  className="absolute right-1 top-2 h-5 w-5 text-[#850E35]/80 dark:text-[#EE6983]/80"
+                  strokeWidth={1.6}
+                />
+              </div>
+
+              {/* Floating Interactive Calendar Card */}
+              <motion.div
+                animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
+                transition={
+                  reduceMotion
+                    ? undefined
+                    : { duration: 6, repeat: Infinity, ease: 'easeInOut' }
+                }
+                className="relative z-10 rounded-2xl border border-[#F4CED5] dark:border-border bg-white/95 dark:bg-card p-5 sm:p-6 shadow-elevated lg:-rotate-1"
+              >
+                {/* Calendar Header */}
+                <div className="mb-4 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(-1)}
+                    aria-label="Previous calendar month"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#7E4A59] dark:text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+
+                  <span className="font-sans text-sm font-semibold tracking-tight text-[#380E1C] dark:text-foreground">
+                    {monthLabel}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(1)}
+                    aria-label="Next calendar month"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#7E4A59] dark:text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Weekday Headers */}
+                <div className="mb-2 grid grid-cols-7 text-center">
+                  {WEEKDAYS.map((day) => (
+                    <span
+                      key={day}
+                      className="font-mono text-[11px] font-medium text-[#7E4A59]/85 dark:text-muted-foreground"
+                    >
+                      {day}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Calendar Dates Grid */}
+                <div className="grid grid-cols-7 gap-y-1.5 text-center text-xs">
+                  {daysMatrix.map((day, idx) => {
+                    if (day === null) {
+                      return <span key={`empty-${idx}`} className="h-8" />;
+                    }
+                    const isSelected = day === selectedDay;
+                    const isWeekend = idx % 7 === 0 || idx % 7 === 6;
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => setSelectedDay(day)}
+                        aria-label={`Select ${shortMonth} ${day}, ${viewYear}`}
+                        aria-pressed={isSelected}
+                        className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                          isSelected
+                            ? 'bg-[#850E35] font-semibold text-white shadow-sm dark:bg-[#EE6983] dark:text-[#16090E]'
+                            : isWeekend
+                            ? 'text-[#7E4A59]/65 dark:text-muted-foreground/70 hover:bg-secondary/70'
+                            : 'font-medium text-[#380E1C] dark:text-foreground hover:bg-[#FFEFEF] dark:hover:bg-secondary'
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
+              </motion.div>
+
+              {/* Floating Appointment Confirmation Toast Card */}
+              <motion.div
+                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.25 }}
+                className="relative z-20 -mt-5 ml-auto w-[86%] sm:w-[78%] rounded-2xl border border-[#F4CED5] dark:border-border bg-white dark:bg-card p-3.5 sm:px-4 sm:py-3.5 shadow-elevated"
+              >
+                {/* Decorative corner ticks */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-2.5 -top-2.5 h-4 w-4 text-[#850E35]/65 dark:text-[#EE6983]/65"
+                >
+                  <svg viewBox="0 0 16 16" fill="none" className="h-full w-full">
+                    <path d="M4 12L12 4M10 13L14 11M3 6L5 2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                </span>
+
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D96B84] dark:bg-[#EE6983] text-white dark:text-[#16090E] shadow-sm"
+                  >
+                    <Check className="h-4 w-4" strokeWidth={2.5} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-[13px] font-semibold text-[#380E1C] dark:text-foreground">
+                      Appointment Booked!
+                    </p>
+                    <p className="truncate text-[11px] sm:text-xs text-[#7E4A59] dark:text-muted-foreground">
+                      See you on {shortMonth} {selectedDay}, 10:30 AM IST
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
           </motion.div>
         </div>
-
-        {/* Trust Note directly beneath */}
-        <p className="mt-6 inline-flex items-center justify-center gap-1.5 text-xs text-zinc-300/80">
-          <IconShieldCheck className="size-3.5 text-zinc-200" stroke={1.75} />
-          <span>Conflict-free PostgreSQL locks. No hidden fees.</span>
-        </p>
       </div>
     </section>
   );

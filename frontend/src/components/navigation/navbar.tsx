@@ -26,30 +26,25 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { cn } from '@/lib/utils';
 
 export function Navbar() {
   const { profile, signOut } = useAuth();
   const { theme, toggleTheme, mounted } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
-  const isHome = pathname === '/';
-  const overDarkHero = isHome && !scrolled && !menuOpen;
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
     const mq = window.matchMedia('(min-width: 768px)');
     const onMediaChange = (e: MediaQueryListEvent) => {
       if (e.matches) setMenuOpen(false);
     };
     mq.addEventListener('change', onMediaChange);
     return () => {
-      window.removeEventListener('scroll', onScroll);
       mq.removeEventListener('change', onMediaChange);
     };
   }, []);
@@ -67,26 +62,14 @@ export function Navbar() {
       ? { href: '/provider', label: 'Provider Studio' }
       : { href: '/dashboard/appointments', label: 'My Appointments' };
 
-  const navLinkClass = cn(
-    'inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-    overDarkHero
-      ? 'text-white/85 hover:text-white'
-      : 'text-muted-foreground hover:text-foreground'
-  );
+  const navLinkClass =
+    'inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[13px] font-medium text-foreground/85 transition-colors hover:text-[#850E35] dark:hover:text-[#EE6983] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
   return (
-    <header
-      className={cn(
-        isHome ? 'fixed top-0 inset-x-0' : 'sticky top-0',
-        'z-50 transition-all duration-300',
-        overDarkHero
-          ? 'border-b border-transparent bg-transparent'
-          : 'border-b border-border/70 bg-[#FFF9F0]/85 dark:bg-[#16090E]/85 backdrop-blur-xl'
-      )}
-    >
+    <header className="sticky top-0 z-50 border-b border-border/75 bg-[#FFF9F0]/90 dark:bg-[#16090E]/90 backdrop-blur-xl transition-colors duration-200">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Left: Geometric Logo */}
-        <BrandLogo inverted={overDarkHero} />
+        <BrandLogo />
 
         {/* Center: 4 Editorial Navigation Links matching reference */}
         <nav className="hidden md:flex items-center gap-7" aria-label="Primary navigation">
@@ -171,12 +154,7 @@ export function Navbar() {
             onClick={toggleTheme}
             aria-label={mounted && theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={mounted && theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className={cn(
-              'inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              overDarkHero
-                ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-                : 'border-border bg-secondary/70 text-foreground hover:bg-secondary'
-            )}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border/80 bg-[#FFE8E8]/80 dark:bg-secondary/70 text-[#850E35] dark:text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {mounted && theme === 'dark' ? (
               <Sun className="h-3.5 w-3.5" />
@@ -190,21 +168,15 @@ export function Navbar() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className={cn(
-                    'inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors',
-                    overDarkHero
-                      ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-                      : 'border-border bg-card text-foreground hover:bg-secondary'
-                  )}
+                  className="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <User className="h-3.5 w-3.5 opacity-80" />
-                  <span className="max-w-[105px] truncate">{profile.full_name}</span>
+                  <User className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="max-w-[115px] truncate">
+                    {profile.username || profile.full_name}
+                  </span>
                   <Badge
                     variant="secondary"
-                    className={cn(
-                      'hidden sm:inline-flex capitalize px-1.5 py-0 text-[10px]',
-                      overDarkHero && 'bg-white/20 text-white border-transparent'
-                    )}
+                    className="hidden sm:inline-flex capitalize px-1.5 py-0 text-[10px]"
                   >
                     {profile.role}
                   </Badge>
@@ -213,7 +185,7 @@ export function Navbar() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
                 <DropdownMenuItem onSelect={() => router.push(roleDestination.href)}>
-                  <LayoutDashboard className="h-4 w-4 text-accent" />
+                  <LayoutDashboard className="h-4 w-4 text-[#850E35] dark:text-[#EE6983]" />
                   {roleDestination.label}
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -240,23 +212,13 @@ export function Navbar() {
             <div className="hidden sm:flex items-center gap-2">
               <Link
                 href="/login"
-                className={cn(
-                  'inline-flex h-8 items-center justify-center rounded-full px-4 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  overDarkHero
-                    ? 'bg-white/10 text-white border border-white/15 hover:bg-white/20'
-                    : 'bg-primary text-primary-foreground hover:opacity-90'
-                )}
+                className="inline-flex h-8 items-center justify-center rounded-full border border-border bg-card px-4 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Log in
               </Link>
               <Link
                 href="/register"
-                className={cn(
-                  'inline-flex h-8 items-center justify-center rounded-full px-4 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  overDarkHero
-                    ? 'bg-[#FFF5E4] text-[#850E35] hover:bg-[#FFC4C4]'
-                    : 'border border-border bg-card text-foreground hover:bg-secondary'
-                )}
+                className="inline-flex h-8 items-center justify-center rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Sign up
               </Link>
@@ -269,12 +231,7 @@ export function Navbar() {
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className={cn(
-              'md:hidden inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              overDarkHero
-                ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-                : 'border-border bg-card text-foreground hover:bg-secondary'
-            )}
+            className="md:hidden inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
