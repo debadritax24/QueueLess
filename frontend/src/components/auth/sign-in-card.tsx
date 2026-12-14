@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import {
+  getAuthCallbackUrl,
   getDefaultDashboardPath,
   resolveLoginEmail,
   sanitizeRedirectPath,
@@ -147,7 +148,7 @@ export function SignInCard({
 
     try {
       const resolvedEmail = await resolveLoginEmail(values.identifier);
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: resolvedEmail,
         password: values.password,
       });
@@ -163,7 +164,7 @@ export function SignInCard({
       }
 
       justSignedInRef.current = true;
-      const authResult = await refreshAuth();
+      const authResult = await refreshAuth(data.session);
 
       if (!authResult.profile) {
         justSignedInRef.current = false;
@@ -179,7 +180,6 @@ export function SignInCard({
       onSuccess?.();
       const destination = safeRedirect ?? getDefaultDashboardPath(authResult.profile.role);
       router.push(destination);
-      router.refresh();
     } catch (err) {
       justSignedInRef.current = false;
       const msg = err instanceof Error ? err.message : 'Unable to sign in';
@@ -211,9 +211,7 @@ export function SignInCard({
           email: normalizedEmail,
           options: {
             shouldCreateUser: false,
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-              nextTarget
-            )}`,
+            emailRedirectTo: getAuthCallbackUrl(nextTarget),
           },
         });
         if (error) {
@@ -226,7 +224,7 @@ export function SignInCard({
         toast.success(`Magic link sent to ${normalizedEmail}`);
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-          redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+          redirectTo: getAuthCallbackUrl('/reset-password'),
         });
         if (error) {
           const friendly = mapSupabaseLoginError(error.message);
@@ -258,9 +256,7 @@ export function SignInCard({
         type: 'signup',
         email: needsConfirmationEmail,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-            nextTarget
-          )}`,
+          emailRedirectTo: getAuthCallbackUrl(nextTarget),
         },
       });
       if (error) {

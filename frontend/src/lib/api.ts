@@ -68,9 +68,16 @@ export async function apiRequest<T>(
     }
   }
 
+  const signal =
+    rest.signal ??
+    (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(15000)
+      : undefined);
+
   const response = await fetch(buildApiUrl(path), {
     ...rest,
     headers: reqHeaders,
+    signal,
     cache: 'no-store',
   });
 

@@ -28,6 +28,7 @@ import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import {
   checkRegistrationAvailability,
+  getAuthCallbackUrl,
   getDefaultDashboardPath,
   sanitizeRedirectPath,
 } from '@/lib/auth';
@@ -135,9 +136,7 @@ function RegisterInner() {
         return;
       }
 
-      const emailRedirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-        postAuthDestination
-      )}`;
+      const emailRedirectTo = getAuthCallbackUrl(postAuthDestination);
 
       const { data, error } = await supabase.auth.signUp({
         email: normalizedEmail,
@@ -211,9 +210,7 @@ function RegisterInner() {
         type: 'signup',
         email: verificationState.email,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-            verificationState.redirectTarget
-          )}`,
+          emailRedirectTo: getAuthCallbackUrl(verificationState.redirectTarget),
         },
       });
       if (error) {
@@ -239,9 +236,7 @@ function RegisterInner() {
         email: verificationState.email,
         options: {
           shouldCreateUser: false,
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-            verificationState.redirectTarget
-          )}`,
+          emailRedirectTo: getAuthCallbackUrl(verificationState.redirectTarget),
         },
       });
       if (error) {

@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { Session } from '@supabase/supabase-js';
 import { SignInModal } from '@/components/auth/sign-in-modal';
 import { ApiClientError, apiRequest } from '@/lib/api';
 import { getDefaultDashboardPath, sanitizeRedirectPath } from '@/lib/auth';
@@ -27,7 +28,7 @@ interface AuthContextValue {
   authError: string | null;
   profile: Profile | null;
   provider: ServiceProvider | null;
-  refreshAuth: () => Promise<AuthRefreshResult>;
+  refreshAuth: (knownSession?: Session | null) => Promise<AuthRefreshResult>;
   signOut: () => Promise<void>;
   openSignInModal: (redirectPath?: string) => void;
   closeSignInModal: () => void;
@@ -59,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const configured = isSupabaseConfigured();
   const configIssue = getSupabaseConfigIssue();
 
-  const refreshAuth = useCallback((): Promise<AuthRefreshResult> => {
+  const refreshAuth = useCallback((knownSession?: Session | null): Promise<AuthRefreshResult> => {
     if (inFlightRef.current) {
       return inFlightRef.current;
     }
@@ -75,9 +76,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        const session =
+          knownSession !== undefined
+            ? knownSession
+            : (await supabase.auth.getSession()).data.session;
 
         if (!session) {
           setProfile(null);
@@ -86,10 +88,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return { profile: null, provider: null };
         }
 
+        // Fast path: read the user's own RLS-protected profile directly from Supabase
+        // instead of waiting on `/api/v1/auth/me` proxy + backend cold starts during sign-in.
+        const { data: directProfile, error: directProfileErr } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', session.user.id)
+          .maybeSingle();
+
+        if (!directProfileErr && directProfile) {
+          const typedProfile = directProfile as Profile;
+          if (!typedProfile.is_active) {
+            const suspendedMsg = 'Your account has been suspended by an administrator.';
+            await supabase.auth.signOut();
+            setProfile(null);
+            setProvider(null);
+            setAuthError(suspendedMsg);
+            return {
+              profile: null,
+              provider: null,
+              error: suspendedMsg,
+              errorCode: 'ACCOUNT_SUSPENDED',
+            };
+          }
+
+          let directProvider: ServiceProvider | null = null;
+          if (typedProfile.role === 'provider') {
+            const { data: prov } = await supabase
+              .from('service_providers')
+              .select('*')
+              .eq('user_id', session.user.id)
+              .maybeSingle();
+            directProvider = (prov as ServiceProvider | null) ?? null;
+          }
+
+          setProfile(typedProfile);
+          setProvider(directProvider);
+          setAuthError(null);
+          return { profile: typedProfile, provider: directProvider };
+        }
+
+        // Fallback to backend `/auth/me` if direct RLS read did not return a profile
         try {
+          const signal =
+            typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+              ? AbortSignal.timeout(5000)
+              : undefined;
           const res = await apiRequest<{ profile: Profile; provider: ServiceProvider | null }>(
             '/auth/me',
-            { auth: true }
+            { auth: true, signal }
           );
           setProfile(res.data.profile);
           setProvider(res.data.provider);
@@ -107,56 +154,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               error: apiErr.message,
               errorCode: apiErr.code,
             };
-          }
-
-          // Fallback to RLS-scoped Supabase profile read if the Express backend is unreachable
-          // or misconfigured while the browser holds a verified Supabase Auth session.
-          const { data: userData, error: userErr } = await supabase.auth.getUser();
-          if (!userErr && userData.user) {
-            const { data: fallbackProfile } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', userData.user.id)
-              .maybeSingle();
-
-            if (fallbackProfile) {
-              const typedProfile = fallbackProfile as Profile;
-              if (!typedProfile.is_active) {
-                const suspendedMsg = 'Your account has been suspended by an administrator.';
-                await supabase.auth.signOut();
-                setProfile(null);
-                setProvider(null);
-                setAuthError(suspendedMsg);
-                return {
-                  profile: null,
-                  provider: null,
-                  error: suspendedMsg,
-                  errorCode: 'ACCOUNT_SUSPENDED',
-                };
-              }
-
-              let fallbackProvider: ServiceProvider | null = null;
-              if (typedProfile.role === 'provider') {
-                const { data: prov } = await supabase
-                  .from('service_providers')
-                  .select('*')
-                  .eq('user_id', userData.user.id)
-                  .maybeSingle();
-                fallbackProvider = (prov as ServiceProvider | null) ?? null;
-              }
-
-              const apiMessage =
-                apiErr instanceof Error ? apiErr.message : 'Backend API is unavailable.';
-              setProfile(typedProfile);
-              setProvider(fallbackProvider);
-              setAuthError(apiMessage);
-              return {
-                profile: typedProfile,
-                provider: fallbackProvider,
-                usedFallback: true,
-                error: apiMessage,
-              };
-            }
           }
 
           const message =
@@ -195,7 +192,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         setProfile(null);
         setProvider(null);
@@ -203,7 +200,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
         return;
       }
-      refreshAuth();
+      refreshAuth(session);
     });
 
     return () => subscription.unsubscribe();

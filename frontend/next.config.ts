@@ -46,11 +46,28 @@ function loadRootPublicEnv(phase: string): Record<string, string> {
     supabaseAnonKey = '__INVALID_SECRET_KEY_IN_PUBLIC_ENV__';
   }
 
+  const rawSiteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    parsed.NEXT_PUBLIC_SITE_URL ||
+    '';
+  const vercelHost =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    process.env.VERCEL_URL ||
+    '';
+  const isLocalSiteUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(rawSiteUrl);
+  const siteUrl =
+    isVercel && (!rawSiteUrl || isLocalSiteUrl)
+      ? vercelHost
+        ? `https://${vercelHost}`
+        : ''
+      : rawSiteUrl;
+
   return {
     NEXT_PUBLIC_API_URL: apiUrl,
     NEXT_PUBLIC_API_BASE_URL: apiUrl,
     NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: supabaseAnonKey,
+    ...(siteUrl ? { NEXT_PUBLIC_SITE_URL: siteUrl.replace(/\/+$/, '') } : {}),
   };
 }
 

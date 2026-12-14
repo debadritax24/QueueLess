@@ -16,6 +16,31 @@ export function sanitizeRedirectPath(raw: string | null | undefined): string | n
   return trimmed;
 }
 
+export function getAppOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    const origin = window.location.origin;
+    if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+      return origin;
+    }
+  }
+
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
+
+  return 'http://localhost:3000';
+}
+
+export function getAuthCallbackUrl(nextPath = '/dashboard/appointments'): string {
+  const safeNext = sanitizeRedirectPath(nextPath) ?? '/dashboard/appointments';
+  return `${getAppOrigin()}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+}
+
 export function getDefaultDashboardPath(role?: UserRole | null): string {
   if (role === 'admin') return '/admin';
   if (role === 'provider') return '/provider';
@@ -61,8 +86,13 @@ export async function checkRegistrationAvailability(params: {
   }
 
   try {
+    const signal =
+      typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(3000)
+        : undefined;
     const res = await apiRequest<{ emailAvailable: boolean; usernameAvailable: boolean }>(
-      `/auth/check-availability?${query.toString()}`
+      `/auth/check-availability?${query.toString()}`,
+      { signal }
     );
     return res.data;
   } catch {

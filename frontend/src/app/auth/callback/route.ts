@@ -12,8 +12,29 @@ const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   'email',
 ]);
 
+function getRequestOrigin(request: NextRequest): string {
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
+  if (forwardedHost && !/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(forwardedHost)) {
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+
+  const nextOrigin = request.nextUrl.origin;
+  if (nextOrigin && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(nextOrigin)) {
+    return nextOrigin;
+  }
+
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configuredSiteUrl) {
+    return configuredSiteUrl.replace(/\/+$/, '');
+  }
+
+  return nextOrigin || 'http://localhost:3000';
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
+  const origin = getRequestOrigin(request);
   const code = searchParams.get('code');
   const tokenHash = searchParams.get('token_hash');
   const typeParam = searchParams.get('type');
@@ -21,7 +42,7 @@ export async function GET(request: NextRequest) {
 
   const safeNext = sanitizeRedirectPath(searchParams.get('next')) ?? '/dashboard/appointments';
   const loginErrorUrl = (message: string) => {
-    const target = new URL('/login', request.url);
+    const target = new URL('/login', origin);
     target.searchParams.set('error', message);
     return target;
   };
@@ -49,7 +70,7 @@ export async function GET(request: NextRequest) {
 
   const destination =
     typeParam === 'recovery' && !searchParams.get('next') ? '/reset-password' : safeNext;
-  const successUrl = new URL(destination, request.url);
+  const successUrl = new URL(destination, origin);
   const response = NextResponse.redirect(successUrl);
 
   const supabase = createServerClient(url, anonKey, {

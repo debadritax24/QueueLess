@@ -51,7 +51,8 @@ export default function ProviderBookingPage() {
   const [provider, setProvider] = useState<ServiceProvider | null>(null);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [availability, setAvailability] = useState<AvailabilityWindow[]>([]);
-  const [isOfflinePreview, setIsOfflinePreview] = useState(false);
+  const [previewReason, setPreviewReason] = useState<'not_seeded' | 'backend_unreachable' | null>(null);
+  const isOfflinePreview = previewReason !== null;
   const [loadingPage, setLoadingPage] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
 
@@ -91,7 +92,7 @@ export default function ProviderBookingPage() {
         setProvider(res.data.provider);
         setServices(res.data.services);
         setAvailability(res.data.availability);
-        setIsOfflinePreview(false);
+        setPreviewReason(null);
         const querySvc = queryServiceRef.current;
         const initialSvc =
           res.data.services.find((s) => s.id === querySvc)?.id ?? res.data.services[0]?.id ?? '';
@@ -136,7 +137,8 @@ export default function ProviderBookingPage() {
             end_time: '17:00',
             is_available: true,
           })));
-          setIsOfflinePreview(true);
+          const isNotFound = err instanceof ApiClientError && err.status === 404;
+          setPreviewReason(isNotFound ? 'not_seeded' : 'backend_unreachable');
           const querySvc = queryServiceRef.current;
           setSelectedServiceId(
             mockMatch.services.find((s) => s.id === querySvc)?.id ?? mockMatch.services[0]?.id ?? ''
@@ -251,7 +253,11 @@ export default function ProviderBookingPage() {
   const handleBook = async () => {
     if (!provider || !selectedService || !selectedSlot) return;
     if (isOfflinePreview) {
-      toast.info('Backend offline: start the Express backend & Supabase project to save live bookings.');
+      toast.info(
+        previewReason === 'not_seeded'
+          ? 'This is a showcase preview studio. Select a live provider from Explore or register as a provider to accept bookings.'
+          : 'Booking service is temporarily unreachable. Please try again in a moment.'
+      );
       return;
     }
     if (!profile) {
@@ -539,7 +545,9 @@ export default function ProviderBookingPage() {
                   disabled={!selectedService || !selectedSlot}
                   onClick={handleBook}
                 >
-                  Backend Offline (Preview Only)
+                  {previewReason === 'not_seeded'
+                    ? 'Showcase Preview (Not Yet Live)'
+                    : 'Booking Service Unavailable (Preview)'}
                 </Button>
               ) : profile ? (
                 <Button
