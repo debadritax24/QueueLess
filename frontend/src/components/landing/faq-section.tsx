@@ -46,23 +46,32 @@ export function FaqSection() {
         <div className="divide-y divide-border border-y border-border">
           {FAQ_ITEMS.map((item, idx) => {
             const isOpen = openIdx === idx;
+            const triggerId = `faq-trigger-${idx}`;
+            const panelId = `faq-panel-${idx}`;
             return (
               <div key={item.q} className="py-5">
                 <button
+                  id={triggerId}
                   type="button"
                   aria-expanded={isOpen}
+                  aria-controls={panelId}
                   onClick={() => setOpenIdx(isOpen ? null : idx)}
-                  className="flex w-full items-center justify-between gap-4 text-left text-sm font-medium text-foreground hover:text-accent transition-colors"
+                  className="flex w-full items-center justify-between gap-4 rounded-md text-left text-sm font-medium text-foreground hover:text-[#850E35] dark:hover:text-[#EE6983] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span>{item.q}</span>
                   {isOpen ? (
-                    <Minus className="h-4 w-4 shrink-0 text-accent" />
+                    <Minus aria-hidden="true" className="h-4 w-4 shrink-0 text-[#850E35] dark:text-[#EE6983]" />
                   ) : (
-                    <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <Plus aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
                   )}
                 </button>
                 {isOpen && (
-                  <p className="pt-3 pr-8 text-sm leading-relaxed text-muted-foreground">
+                  <p
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={triggerId}
+                    className="pt-3 pr-8 text-sm leading-relaxed text-muted-foreground"
+                  >
                     {item.a}
                   </p>
                 )}
@@ -75,7 +84,7 @@ export function FaqSection() {
           Still have questions?{' '}
           <Link
             href="/contact"
-            className="inline-flex items-center gap-1 font-semibold text-foreground hover:text-accent transition-colors"
+            className="inline-flex items-center gap-1 rounded-md font-semibold text-foreground hover:text-[#850E35] dark:hover:text-[#EE6983] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Get in touch <ArrowRight className="h-3 w-3" />
           </Link>

@@ -23,29 +23,36 @@ export default function ProviderAppointmentsPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadAppointments = useCallback(async () => {
-    if (!provider) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await apiRequest<Appointment[]>(
-        `/provider/appointments?view=${view}&limit=50`,
-        { auth: true }
-      );
-      setAppointments(res.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to fetch appointments');
-    } finally {
-      setLoading(false);
-    }
-  }, [provider, view]);
+  const loadAppointments = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!provider) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await apiRequest<Appointment[]>(
+          `/provider/appointments?view=${view}&limit=50`,
+          { auth: true, signal }
+        );
+        if (!signal?.aborted) setAppointments(res.data);
+      } catch (err) {
+        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return;
+        setError(err instanceof Error ? err.message : 'Unable to fetch appointments');
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [provider, view]
+  );
 
   useEffect(() => {
-    loadAppointments();
+    const controller = new AbortController();
+    loadAppointments(controller.signal);
+    return () => controller.abort();
   }, [loadAppointments]);
 
   const highlightedDates = useMemo(() => {
@@ -62,6 +69,7 @@ export default function ProviderAppointmentsPage() {
   }, [appointments, selectedDate]);
 
   const updateStatus = async (id: string, status: AppointmentStatus) => {
+    setBusyId(id);
     try {
       await apiRequest(`/provider/appointments/${id}/status`, {
         method: 'PATCH',
@@ -72,6 +80,8 @@ export default function ProviderAppointmentsPage() {
       await loadAppointments();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Status update failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -104,6 +114,7 @@ export default function ProviderAppointmentsPage() {
               selectedDate={selectedDate}
               onSelectDate={(d) => setSelectedDate((p) => (p === d ? '' : d))}
               highlightedDates={highlightedDates}
+              timeZone={provider.timezone}
             />
             {selectedDate && (
               <Button variant="outline" size="sm" className="w-full" onClick={() => setSelectedDate('')}>
@@ -113,7 +124,13 @@ export default function ProviderAppointmentsPage() {
           </div>
 
           <div className="lg:col-span-3 space-y-4">
-            <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}>
+            <Tabs
+              value={view}
+              onValueChange={(v) => {
+                setView(v as typeof view);
+                setSelectedDate('');
+              }}
+            >
               <TabsList>
                 <TabsTrigger value="all">All</TabsTrigger>
                 <TabsTrigger value="incoming">Incoming</TabsTrigger>
@@ -159,12 +176,17 @@ export default function ProviderAppointmentsPage() {
                       <div className="flex flex-wrap gap-2">
                         {appt.status === 'pending' && (
                           <>
-                            <Button size="sm" onClick={() => updateStatus(appt.id, 'confirmed')}>
+                            <Button
+                              size="sm"
+                              disabled={busyId === appt.id}
+                              onClick={() => updateStatus(appt.id, 'confirmed')}
+                            >
                               Accept
                             </Button>
                             <Button
                               size="sm"
                               variant="destructive"
+                              disabled={busyId === appt.id}
                               onClick={() => updateStatus(appt.id, 'rejected')}
                             >
                               Reject
@@ -176,17 +198,22 @@ export default function ProviderAppointmentsPage() {
                             <Button
                               size="sm"
                               variant="outline"
+                              disabled={busyId === appt.id}
                               onClick={() => updateStatus(appt.id, 'in_progress')}
                             >
                               Start Session
                             </Button>
-                            <Button size="sm" onClick={() => updateStatus(appt.id, 'completed')}>
+                            <Button
+                              size="sm"
+                              disabled={busyId === appt.id}
+                              onClick={() => updateStatus(appt.id, 'completed')}
+                            >
                               Mark Completed
                             </Button>
                             <Button
                               size="sm"
                               variant="outline"
-                              disabled={new Date(appt.start_at).getTime() > Date.now()}
+                              disabled={busyId === appt.id || new Date(appt.start_at).getTime() > Date.now()}
                               title={
                                 new Date(appt.start_at).getTime() > Date.now()
                                   ? 'No-show can only be marked after appointment start time'
@@ -199,6 +226,7 @@ export default function ProviderAppointmentsPage() {
                             <Button
                               size="sm"
                               variant="destructive"
+                              disabled={busyId === appt.id}
                               onClick={() => updateStatus(appt.id, 'cancelled')}
                             >
                               Cancel
@@ -206,7 +234,11 @@ export default function ProviderAppointmentsPage() {
                           </>
                         )}
                         {appt.status === 'in_progress' && (
-                          <Button size="sm" onClick={() => updateStatus(appt.id, 'completed')}>
+                          <Button
+                            size="sm"
+                            disabled={busyId === appt.id}
+                            onClick={() => updateStatus(appt.id, 'completed')}
+                          >
                             Complete Appointment
                           </Button>
                         )}

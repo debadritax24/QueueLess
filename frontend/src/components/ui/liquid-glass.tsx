@@ -50,6 +50,7 @@ export function LiquidGlass({
   const reactId = useId().replace(/:/g, "");
   const rootRef = useRef<HTMLDivElement>(null);
   const blobRef = useRef<string | null>(null);
+  const counterRef = useRef(0);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [filter, setFilter] = useState<{ id: string; svg: string } | null>(
     null,
@@ -58,25 +59,30 @@ export function LiquidGlass({
 
   useEffect(() => {
     if (prefersReducedTransparency()) setMode("opaque");
-    else if (isSafariLike() || !supportsUrlBackdropFilter()) setMode("simple");
+    else if (isSafariLike() || isFirefox() || !supportsUrlBackdropFilter()) setMode("simple");
   }, []);
 
   useEffect(() => {
     const el = rootRef.current;
     if (!el || mode !== "pending") return;
+    let rafId = 0;
     const ro = new ResizeObserver(([entry]) => {
       if (!entry) return;
-      // Border box, so the map matches the backdrop-filter layer.
       const box = entry.borderBoxSize?.[0];
       const width = box?.inlineSize ?? entry.contentRect.width;
       const height = box?.blockSize ?? entry.contentRect.height;
-      setSize({
-        w: Math.max(1, Math.round(width)),
-        h: Math.max(1, Math.round(height)),
+      const w = Math.max(1, Math.round(width));
+      const h = Math.max(1, Math.round(height));
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
       });
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, [mode]);
 
   useEffect(() => {
@@ -84,40 +90,43 @@ export function LiquidGlass({
     let cancelled = false;
 
     (async () => {
-      const mapUrl = await generateDisplacementBlobUrl({
-        width: size.w,
-        height: size.h,
-        radius: Math.min(radius, size.w / 2, size.h / 2),
-        bevelDepth: Math.min(bevelDepth, Math.min(size.w, size.h) / 2),
-        dpr: Math.min(window.devicePixelRatio || 1, 2),
-      });
-      // Decode the map before the filter attaches.
-      await new Promise<void>((resolve) => {
-        const img = new Image();
-        img.onload = img.onerror = () => resolve();
-        img.src = mapUrl;
-      });
-      if (cancelled) {
-        URL.revokeObjectURL(mapUrl);
-        return;
-      }
-      if (blobRef.current) URL.revokeObjectURL(blobRef.current);
-      blobRef.current = mapUrl;
-
-      // Fresh id each rebuild, because browsers cache filter output by id.
-      const id = `lg-${reactId}-${size.w}x${size.h}-${Date.now().toString(36)}`;
-      setFilter({
-        id,
-        svg: buildFilterSvg({
-          id,
-          mapUrl,
+      try {
+        const mapUrl = await generateDisplacementBlobUrl({
           width: size.w,
           height: size.h,
-          scale,
-          aberration,
-          frost,
-        }),
-      });
+          radius: Math.min(radius, size.w / 2, size.h / 2),
+          bevelDepth: Math.min(bevelDepth, Math.min(size.w, size.h) / 2),
+          dpr: Math.min(window.devicePixelRatio || 1, 2),
+        });
+        await new Promise<void>((resolve) => {
+          const img = new Image();
+          img.onload = img.onerror = () => resolve();
+          img.src = mapUrl;
+        });
+        if (cancelled) {
+          URL.revokeObjectURL(mapUrl);
+          return;
+        }
+        if (blobRef.current) URL.revokeObjectURL(blobRef.current);
+        blobRef.current = mapUrl;
+
+        const seq = ++counterRef.current;
+        const id = `lg-${reactId}-${size.w}x${size.h}-${seq}`;
+        setFilter({
+          id,
+          svg: buildFilterSvg({
+            id,
+            mapUrl,
+            width: size.w,
+            height: size.h,
+            scale,
+            aberration,
+            frost,
+          }),
+        });
+      } catch {
+        if (!cancelled) setMode("simple");
+      }
     })();
 
     return () => {
@@ -150,11 +159,11 @@ export function LiquidGlass({
         mode === "simple" &&
           (surface === "dark"
             ? "bg-white/15 border border-white/20"
-            : "bg-white/70 dark:bg-neutral-900/60"),
+            : "bg-white/75 dark:bg-card/75"),
         mode === "opaque" &&
           (surface === "dark"
             ? "bg-[#240B14] border border-[#FFC4C4]/25"
-            : "bg-white dark:bg-neutral-900"),
+            : "bg-white dark:bg-card"),
         className,
       )}
       style={{
@@ -201,6 +210,11 @@ function isSafariLike() {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent;
   return /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua);
+}
+
+function isFirefox() {
+  if (typeof navigator === "undefined") return false;
+  return /Firefox\//i.test(navigator.userAgent);
 }
 
 /* ---------------------------------------------------------------------------

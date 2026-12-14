@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, Clock, Flag, History, RefreshCw, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/components/auth/auth-provider';
 import { AppointmentCalendar } from '@/components/shared/appointment-calendar';
 import { RoleGuard } from '@/components/auth/role-guard';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/shared/state-panels';
@@ -21,21 +22,15 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiClientError, apiRequest } from '@/lib/api';
-import { formatCurrency, formatDateTime } from '@/lib/utils';
+import { formatCurrency, formatDateTime, getTodayIsoInTimezone } from '@/lib/utils';
 import type {
   Appointment,
   AppointmentStatusHistory,
   AvailableSlot,
 } from '@/types/api';
 
-function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')}`;
-}
-
 export default function CustomerAppointmentsPage() {
+  const { loading: authLoading, profile } = useAuth();
   const [scope, setScope] = useState<'upcoming' | 'past' | 'all'>('upcoming');
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,7 +49,7 @@ export default function CustomerAppointmentsPage() {
 
   // Reschedule modal
   const [reschedTarget, setReschedTarget] = useState<Appointment | null>(null);
-  const [reschedDate, setReschedDate] = useState<string>(todayIso());
+  const [reschedDate, setReschedDate] = useState<string>(() => getTodayIsoInTimezone('Asia/Kolkata'));
   const [reschedSlots, setReschedSlots] = useState<AvailableSlot[]>([]);
   const [loadingReschedSlots, setLoadingReschedSlots] = useState(false);
   const [reschedSlotsError, setReschedSlotsError] = useState<string | null>(null);
@@ -66,23 +61,34 @@ export default function CustomerAppointmentsPage() {
   const [reportCategory, setReportCategory] = useState('scheduling_abuse');
   const [reportDesc, setReportDesc] = useState('');
 
-  const loadAppointments = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await apiRequest<Appointment[]>(`/appointments?scope=${scope}&limit=50`, {
-        auth: true,
-      });
-      setAppointments(res.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load appointments');
-    } finally {
-      setLoading(false);
-    }
-  }, [scope]);
+  const loadAppointments = useCallback(
+    async (signal?: AbortSignal) => {
+      if (authLoading || profile?.role !== 'customer') {
+        if (!authLoading) setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await apiRequest<Appointment[]>(`/appointments?scope=${scope}&limit=50`, {
+          auth: true,
+          signal,
+        });
+        if (!signal?.aborted) setAppointments(res.data);
+      } catch (err) {
+        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return;
+        setError(err instanceof Error ? err.message : 'Unable to load appointments');
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [authLoading, profile?.role, scope]
+  );
 
   useEffect(() => {
-    loadAppointments();
+    const controller = new AbortController();
+    loadAppointments(controller.signal);
+    return () => controller.abort();
   }, [loadAppointments]);
 
   const highlightedDates = useMemo(() => {
@@ -100,6 +106,7 @@ export default function CustomerAppointmentsPage() {
 
   const openHistory = async (appt: Appointment) => {
     setHistoryAppt(appt);
+    setHistoryRows([]);
     setLoadingHistory(true);
     try {
       const res = await apiRequest<{ history: AppointmentStatusHistory[] }>(
@@ -152,7 +159,8 @@ export default function CustomerAppointmentsPage() {
   }, []);
 
   const openReschedule = (appt: Appointment) => {
-    const startDate = appt.appointment_date >= todayIso() ? appt.appointment_date : todayIso();
+    const tzToday = getTodayIsoInTimezone(appt.provider?.timezone || 'Asia/Kolkata');
+    const startDate = appt.appointment_date >= tzToday ? appt.appointment_date : tzToday;
     setReschedTarget(appt);
     setReschedDate(startDate);
     setReschedReason('');
@@ -188,12 +196,13 @@ export default function CustomerAppointmentsPage() {
 
   const submitReport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reportTarget) return;
+    if (!reportTarget || mutating) return;
     const trimmed = reportDesc.trim();
     if (trimmed.length < 10) {
       toast.error('Please enter at least 10 characters describing the issue.');
       return;
     }
+    setMutating(true);
     try {
       await apiRequest('/reports', {
         method: 'POST',
@@ -201,7 +210,6 @@ export default function CustomerAppointmentsPage() {
         body: JSON.stringify({
           target_type: 'appointment',
           target_appointment_id: reportTarget.id,
-          target_provider_id: reportTarget.provider_id,
           reason_category: reportCategory,
           description: trimmed,
         }),
@@ -211,6 +219,8 @@ export default function CustomerAppointmentsPage() {
       setReportDesc('');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to submit report');
+    } finally {
+      setMutating(false);
     }
   };
 
@@ -249,7 +259,13 @@ export default function CustomerAppointmentsPage() {
           </div>
 
           <div className="lg:col-span-3 space-y-4">
-            <Tabs value={scope} onValueChange={(v) => setScope(v as 'upcoming' | 'past' | 'all')}>
+            <Tabs
+              value={scope}
+              onValueChange={(v) => {
+                setScope(v as 'upcoming' | 'past' | 'all');
+                setCalendarFilterDate('');
+              }}
+            >
               <TabsList>
                 <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
                 <TabsTrigger value="past">Previous</TabsTrigger>
@@ -532,7 +548,9 @@ export default function CustomerAppointmentsPage() {
               <Button type="button" variant="outline" onClick={() => setReportTarget(null)}>
                 Cancel
               </Button>
-              <Button type="submit">Submit Report</Button>
+              <Button type="submit" disabled={mutating}>
+                {mutating ? 'Submitting...' : 'Submit Report'}
+              </Button>
             </div>
           </form>
         </DialogContent>

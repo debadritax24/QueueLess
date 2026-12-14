@@ -43,7 +43,15 @@ export function Navbar() {
     const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setMenuOpen(false);
+    };
+    mq.addEventListener('change', onMediaChange);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      mq.removeEventListener('change', onMediaChange);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -60,7 +68,7 @@ export function Navbar() {
       : { href: '/dashboard/appointments', label: 'My Appointments' };
 
   const navLinkClass = cn(
-    'inline-flex items-center gap-1 text-[13px] font-medium transition-colors focus:outline-none',
+    'inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
     overDarkHero
       ? 'text-white/85 hover:text-white'
       : 'text-muted-foreground hover:text-foreground'
@@ -144,10 +152,14 @@ export function Navbar() {
               <DropdownMenuItem onSelect={() => router.push('/contact')}>
                 Contact Us
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => router.push('/admin')}>
-                Admin Console
-              </DropdownMenuItem>
+              {profile?.role === 'admin' && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => router.push('/admin')}>
+                    Admin Console
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </nav>
@@ -217,7 +229,7 @@ export function Navbar() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onSelect={handleLogout}
-                  className="text-rose-600 dark:text-rose-400 focus:text-rose-700"
+                  className="text-rose-600 dark:text-rose-400 focus:text-rose-700 dark:focus:text-rose-300"
                 >
                   <LogOut className="h-4 w-4" />
                   Sign out
@@ -229,7 +241,7 @@ export function Navbar() {
               <Link
                 href="/login"
                 className={cn(
-                  'inline-flex h-8 items-center justify-center rounded-full px-4 text-xs font-medium transition-all',
+                  'inline-flex h-8 items-center justify-center rounded-full px-4 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   overDarkHero
                     ? 'bg-white/10 text-white border border-white/15 hover:bg-white/20'
                     : 'bg-primary text-primary-foreground hover:opacity-90'
@@ -240,7 +252,7 @@ export function Navbar() {
               <Link
                 href="/register"
                 className={cn(
-                  'inline-flex h-8 items-center justify-center rounded-full px-4 text-xs font-medium transition-all',
+                  'inline-flex h-8 items-center justify-center rounded-full px-4 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   overDarkHero
                     ? 'bg-[#FFF5E4] text-[#850E35] hover:bg-[#FFC4C4]'
                     : 'border border-border bg-card text-foreground hover:bg-secondary'
@@ -271,7 +283,7 @@ export function Navbar() {
 
       {/* Mobile Dropdown Navigation Drawer */}
       {menuOpen && (
-        <div className="md:hidden border-b border-border bg-card/95 backdrop-blur-xl shadow-elevated">
+        <div className="md:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-border bg-card/95 backdrop-blur-xl shadow-elevated">
           <div className="mx-auto max-w-7xl px-4 py-5 space-y-5">
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="space-y-2">

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Calendar, Clock, MapPin, X } from 'lucide-react';
@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useOutsideClick } from '@/hooks/use-outside-click';
 import { apiRequest } from '@/lib/api';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, getTodayIsoInTimezone } from '@/lib/utils';
 import type { AvailableSlot } from '@/types/api';
 
 export interface ExpandableBookingItem {
@@ -37,11 +37,8 @@ export interface ExpandableBookingItem {
   }>;
 }
 
-function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')}`;
+function formatTzShort(tz: string): string {
+  return tz === 'Asia/Kolkata' ? 'IST' : tz;
 }
 
 export function ExpandableBookingList({
@@ -61,9 +58,15 @@ export function ExpandableBookingList({
   const [pickedSlot, setPickedSlot] = useState<string>('');
   const [liveServices, setLiveServices] = useState<ExpandableBookingItem['servicesPreview']>([]);
   const [loadingServices, setLoadingServices] = useState(false);
-  const [today, setToday] = useState<string>(() => todayIso());
+  const [today, setToday] = useState<string>(() => getTodayIsoInTimezone('Asia/Kolkata'));
   const ref = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
   const id = useId();
+
+  const closeModal = useCallback(() => {
+    setActive(null);
+  }, []);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -73,32 +76,44 @@ export function ExpandableBookingList({
     }
 
     if (active) {
-      setToday(todayIso());
+      lastFocusedRef.current = document.activeElement as HTMLElement | null;
+      setToday(getTodayIsoInTimezone(active.timezoneLabel || 'Asia/Kolkata'));
       document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+      requestAnimationFrame(() => closeButtonRef.current?.focus());
     } else {
       document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
+      lastFocusedRef.current?.focus?.();
     }
 
     window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [active]);
 
-  useOutsideClick(ref, () => setActive(null));
+  useOutsideClick(ref, closeModal);
 
   useEffect(() => {
     if (!active) {
       setSlots([]);
       setPickedSlot('');
       setLiveServices([]);
+      setLoadingSlots(false);
+      setLoadingServices(false);
       return;
     }
 
+    const controller = new AbortController();
     let mounted = true;
-    const activeDate = todayIso();
+    const activeDate = getTodayIsoInTimezone(active.timezoneLabel || 'Asia/Kolkata');
     const isMock = active.id.startsWith('mock-') || active.providerId?.startsWith('mock-');
+
+    setLoadingSlots(false);
+    setLoadingServices(false);
 
     if (active.kind === 'service' && active.providerId && active.serviceId) {
       if (isMock) {
@@ -115,7 +130,8 @@ export function ExpandableBookingList({
       } else {
         setLoadingSlots(true);
         apiRequest<{ slots: AvailableSlot[] }>(
-          `/providers/${active.providerId}/slots?serviceId=${active.serviceId}&date=${activeDate}`
+          `/providers/${active.providerId}/slots?serviceId=${active.serviceId}&date=${activeDate}`,
+          { signal: controller.signal }
         )
           .then((res) => {
             if (!mounted) return;
@@ -123,7 +139,7 @@ export function ExpandableBookingList({
             setPickedSlot(res.data.slots[0]?.local_start ?? '');
           })
           .catch(() => {
-            if (mounted) setSlots([]);
+            if (mounted && !controller.signal.aborted) setSlots([]);
           })
           .finally(() => {
             if (mounted) setLoadingSlots(false);
@@ -144,12 +160,12 @@ export function ExpandableBookingList({
             price_cents: number;
             currency: string;
           }>;
-        }>(`/providers/${active.providerSlug}`)
+        }>(`/providers/${active.providerSlug}`, { signal: controller.signal })
           .then((res) => {
             if (mounted) setLiveServices(res.data.services);
           })
           .catch(() => {
-            if (mounted) setLiveServices([]);
+            if (mounted && !controller.signal.aborted) setLiveServices([]);
           })
           .finally(() => {
             if (mounted) setLoadingServices(false);
@@ -159,6 +175,9 @@ export function ExpandableBookingList({
 
     return () => {
       mounted = false;
+      controller.abort();
+      setLoadingSlots(false);
+      setLoadingServices(false);
     };
   }, [active]);
 
@@ -221,8 +240,9 @@ export function ExpandableBookingList({
                 </div>
 
                 <button
+                  ref={closeButtonRef}
                   type="button"
-                  onClick={() => setActive(null)}
+                  onClick={closeModal}
                   aria-label="Close card"
                   className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
@@ -328,7 +348,7 @@ export function ExpandableBookingList({
                               <p className="truncate font-medium text-foreground">{svc.name}</p>
                               <p className="text-muted-foreground">{svc.duration_minutes} mins</p>
                             </div>
-                            <span className="font-semibold text-accent shrink-0">
+                            <span className="font-semibold text-[#850E35] dark:text-[#EE6983] shrink-0">
                               {formatCurrency(svc.price_cents, svc.currency)}
                             </span>
                           </Link>
@@ -354,7 +374,9 @@ export function ExpandableBookingList({
                       setActive(null);
                     }}
                   >
-                    {pickedSlot ? `Select service (${pickedSlot} IST)` : 'Select this service'}
+                    {pickedSlot
+                      ? `Select service (${pickedSlot} ${formatTzShort(active.timezoneLabel)})`
+                      : 'Select this service'}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 ) : (
@@ -362,7 +384,7 @@ export function ExpandableBookingList({
                     <Link href={buildBookingHref(active)} onClick={() => setActive(null)}>
                       {active.kind === 'service'
                         ? pickedSlot
-                          ? `Book ${pickedSlot} IST`
+                          ? `Book ${pickedSlot} ${formatTzShort(active.timezoneLabel)}`
                           : 'Choose Date & Book'
                         : 'View Schedule & Book'}
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -386,19 +408,12 @@ export function ExpandableBookingList({
         {items.map((item) => {
           const isSelected = Boolean(selectedId && item.id === selectedId);
           return layout === 'grid' ? (
-            <motion.div
+            <motion.button
+              type="button"
               layoutId={`card-${item.kind}-${item.id}-${id}`}
               key={`${item.kind}-${item.id}`}
-              role="button"
-              tabIndex={0}
               onClick={() => setActive(item)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setActive(item);
-                }
-              }}
-              className={`group flex flex-col justify-between rounded-2xl border p-5 text-left shadow-calm transition-all hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`group flex w-full flex-col justify-between rounded-2xl border p-5 text-left shadow-calm transition-all hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 isSelected
                   ? 'border-accent bg-accent/10 ring-1 ring-accent'
                   : 'border-border bg-card hover:border-foreground/30'
@@ -460,21 +475,14 @@ export function ExpandableBookingList({
                   {isSelected ? 'Selected' : 'View & Book'}
                 </span>
               </div>
-            </motion.div>
+            </motion.button>
           ) : (
-            <motion.div
+            <motion.button
+              type="button"
               layoutId={`card-${item.kind}-${item.id}-${id}`}
               key={`${item.kind}-${item.id}`}
-              role="button"
-              tabIndex={0}
               onClick={() => setActive(item)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setActive(item);
-                }
-              }}
-              className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:px-6 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`group flex w-full flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 text-left sm:px-6 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 isSelected ? 'bg-accent/10' : 'hover:bg-surface-subtle'
               }`}
             >
@@ -511,7 +519,7 @@ export function ExpandableBookingList({
                   {isSelected ? 'Selected' : 'View & Book'}
                 </span>
               </div>
-            </motion.div>
+            </motion.button>
           );
         })}
       </div>

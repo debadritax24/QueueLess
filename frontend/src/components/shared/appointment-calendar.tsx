@@ -3,13 +3,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { cn, getTodayIsoInTimezone } from '@/lib/utils';
 
 interface AppointmentCalendarProps {
   selectedDate: string;
   onSelectDate: (dateIso: string) => void;
   highlightedDates?: Record<string, number>;
   disablePast?: boolean;
+  timeZone?: string;
 }
 
 function toIsoDate(year: number, monthIndex: number, day: number): string {
@@ -33,6 +34,7 @@ export function AppointmentCalendar({
   onSelectDate,
   highlightedDates = {},
   disablePast = false,
+  timeZone = 'Asia/Kolkata',
 }: AppointmentCalendarProps) {
   const [cursor, setCursor] = useState(() => {
     const initial = parseSafeDate(selectedDate);
@@ -53,10 +55,7 @@ export function AppointmentCalendar({
     });
   }, [selectedDate]);
 
-  const todayIso = useMemo(() => {
-    const now = new Date();
-    return toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
-  }, []);
+  const todayIso = useMemo(() => getTodayIsoInTimezone(timeZone), [timeZone]);
 
   const cells = useMemo(() => {
     const firstDay = new Date(cursor.year, cursor.month, 1);

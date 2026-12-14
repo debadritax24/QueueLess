@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { DateTime } from 'luxon';
 import { z } from 'zod';
 import { createAuthMiddleware } from '../middleware/auth';
 import { validateBody, validateParams, validateQuery } from '../middleware/validate';
@@ -7,7 +6,7 @@ import { DataStore } from '../repositories/dataStore';
 import { AppointmentStatus } from '../types/domain';
 import { AppError } from '../utils/errors';
 import { sendSuccess } from '../utils/response';
-import { hasOverlappingAvailabilityWindows } from '../utils/slots';
+import { hasOverlappingAvailabilityWindows, isValidIanaTimezone, toSeconds } from '../utils/slots';
 
 const timeRegex = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
@@ -21,7 +20,7 @@ const updateProviderProfileSchema = z.object({
   timezone: z
     .string()
     .trim()
-    .refine((tz) => DateTime.now().setZone(tz).isValid, 'Invalid IANA timezone')
+    .refine(isValidIanaTimezone, 'Invalid IANA timezone')
     .optional(),
   auto_confirm_bookings: z.boolean().optional(),
 });
@@ -53,7 +52,7 @@ const replaceAvailabilitySchema = z.object({
           end_time: z.string().regex(timeRegex, 'Use HH:MM 24h format'),
           is_available: z.boolean().default(true),
         })
-        .refine((w) => w.end_time > w.start_time, {
+        .refine((w) => toSeconds(w.end_time) > toSeconds(w.start_time), {
           message: 'end_time must be after start_time',
         })
     )
@@ -72,7 +71,7 @@ const createExceptionSchema = z
     (e) =>
       e.is_closed
         ? !e.start_time && !e.end_time
-        : Boolean(e.start_time && e.end_time && e.end_time > e.start_time),
+        : Boolean(e.start_time && e.end_time && toSeconds(e.end_time) > toSeconds(e.start_time)),
     {
       message:
         'Closed dates must omit times; custom open dates require start_time and end_time with end_time > start_time.',
@@ -132,6 +131,9 @@ export function createProviderRouter(store: DataStore): Router {
 
   router.post('/services', validateBody(createServiceSchema), async (req, res, next) => {
     try {
+      if (req.auth!.provider!.approval_status === 'rejected' || req.auth!.provider!.approval_status === 'suspended') {
+        throw new AppError(403, 'FORBIDDEN_ROLE', 'Suspended or rejected providers cannot create services.');
+      }
       const created = await store.createProviderService(req.auth!.provider!.id, req.body);
       sendSuccess(res, created, 201);
     } catch (err) {
@@ -181,6 +183,9 @@ export function createProviderRouter(store: DataStore): Router {
 
   router.put('/availability', validateBody(replaceAvailabilitySchema), async (req, res, next) => {
     try {
+      if (req.auth!.provider!.approval_status === 'rejected' || req.auth!.provider!.approval_status === 'suspended') {
+        throw new AppError(403, 'FORBIDDEN_ROLE', 'Suspended or rejected providers cannot modify availability.');
+      }
       const { windows } = req.body as z.infer<typeof replaceAvailabilitySchema>;
       if (hasOverlappingAvailabilityWindows(windows)) {
         throw new AppError(
@@ -287,6 +292,13 @@ export function createProviderRouter(store: DataStore): Router {
     validateBody(transitionStatusSchema),
     async (req, res, next) => {
       try {
+        if (req.auth!.provider!.approval_status !== 'approved') {
+          throw new AppError(
+            403,
+            'FORBIDDEN_ROLE',
+            'Provider account must be approved before updating appointment statuses.'
+          );
+        }
         const body = req.body as z.infer<typeof transitionStatusSchema>;
         const updated = await store.transitionAppointmentStatusAtomic({
           appointmentId: req.params.id,

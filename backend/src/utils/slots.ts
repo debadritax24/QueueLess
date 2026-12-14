@@ -28,26 +28,48 @@ function parseTimeParts(timeStr: string): { hour: number; minute: number; second
   };
 }
 
-function toMinutes(timeStr: string): number {
-  const { hour, minute } = parseTimeParts(timeStr);
-  return hour * 60 + minute;
+export function toSeconds(timeStr: string): number {
+  const { hour, minute, second } = parseTimeParts(timeStr);
+  return hour * 3600 + minute * 60 + second;
+}
+
+export function isValidIanaTimezone(tz: string): boolean {
+  const trimmed = tz.trim();
+  if (!trimmed) return false;
+  if (trimmed === 'UTC') return true;
+  if (!DateTime.now().setZone(trimmed).isValid) return false;
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: trimmed });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Validates that availability shifts on the same day_of_week do not overlap.
+ * Validates that availability shifts on the same day_of_week do not overlap
+ * and that no duplicate shift slots exist.
  */
 export function hasOverlappingAvailabilityWindows(
   windows: Array<{ day_of_week: number; start_time: string; end_time: string; is_available: boolean }>
 ): boolean {
   const byDay = new Map<number, Array<{ start: number; end: number }>>();
+  const seenKeys = new Set<string>();
 
   for (const w of windows) {
-    if (!w.is_available) continue;
-    const start = toMinutes(w.start_time);
-    const end = toMinutes(w.end_time);
+    const start = toSeconds(w.start_time);
+    const end = toSeconds(w.end_time);
     if (end <= start) {
       return true;
     }
+
+    const uniqueKey = `${w.day_of_week}:${start}:${end}`;
+    if (seenKeys.has(uniqueKey)) {
+      return true;
+    }
+    seenKeys.add(uniqueKey);
+
+    if (!w.is_available) continue;
     const list = byDay.get(w.day_of_week) ?? [];
     list.push({ start, end });
     byDay.set(w.day_of_week, list);
@@ -104,7 +126,7 @@ export function generateAvailableSlots(input: SlotGenerationInput): AvailableSlo
     const dow = dayStartLocal.weekday % 7;
     activeRanges = weeklyWindows
       .filter((w) => w.is_available && w.day_of_week === dow)
-      .sort((a, b) => toMinutes(a.start_time) - toMinutes(b.start_time))
+      .sort((a, b) => toSeconds(a.start_time) - toSeconds(b.start_time))
       .map((w) => ({ start_time: w.start_time, end_time: w.end_time }));
   }
 
@@ -130,13 +152,13 @@ export function generateAvailableSlots(input: SlotGenerationInput): AvailableSlo
     const windowStart = dayStartLocal.set({
       hour: startParts.hour,
       minute: startParts.minute,
-      second: 0,
+      second: startParts.second,
       millisecond: 0,
     });
     const windowEnd = dayStartLocal.set({
       hour: endParts.hour,
       minute: endParts.minute,
-      second: 0,
+      second: endParts.second,
       millisecond: 0,
     });
 
@@ -192,16 +214,16 @@ export function isSlotWithinWorkingHours(params: {
     return { valid: false, appointmentDate, reason: 'Appointment cannot cross midnight boundary' };
   }
 
-  const startTimeMin = localStart.hour * 60 + localStart.minute;
-  const endTimeMin = localEnd.hour * 60 + localEnd.minute;
+  const startTimeSec = localStart.hour * 3600 + localStart.minute * 60 + localStart.second;
+  const endTimeSec = localEnd.hour * 3600 + localEnd.minute * 60 + localEnd.second;
 
   if (exception) {
     if (exception.is_closed || !exception.start_time || !exception.end_time) {
       return { valid: false, appointmentDate, reason: `Provider is closed on ${appointmentDate}` };
     }
     const ok =
-      startTimeMin >= toMinutes(exception.start_time) &&
-      endTimeMin <= toMinutes(exception.end_time);
+      startTimeSec >= toSeconds(exception.start_time) &&
+      endTimeSec <= toSeconds(exception.end_time);
     return ok
       ? { valid: true, appointmentDate }
       : { valid: false, appointmentDate, reason: `Requested time is outside custom hours on ${appointmentDate}` };
@@ -212,8 +234,8 @@ export function isSlotWithinWorkingHours(params: {
     (w) =>
       w.is_available &&
       w.day_of_week === dow &&
-      startTimeMin >= toMinutes(w.start_time) &&
-      endTimeMin <= toMinutes(w.end_time)
+      startTimeSec >= toSeconds(w.start_time) &&
+      endTimeSec <= toSeconds(w.end_time)
   );
 
   return matching

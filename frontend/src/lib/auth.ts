@@ -17,20 +17,24 @@ export function sanitizeRedirectPath(raw: string | null | undefined): string | n
 }
 
 export function getAppOrigin(): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '');
+  const configuredIsLocal = configured
+    ? /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured)
+    : false;
+
   if (typeof window !== 'undefined' && window.location?.origin) {
     const origin = window.location.origin;
     if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
       return origin;
     }
+    if (configured && !configuredIsLocal) {
+      return configured;
+    }
+    return origin;
   }
 
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (configured) {
-    return configured.replace(/\/+$/, '');
-  }
-
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin;
+    return configured;
   }
 
   return 'http://localhost:3000';
@@ -45,6 +49,22 @@ export function getDefaultDashboardPath(role?: UserRole | null): string {
   if (role === 'admin') return '/admin';
   if (role === 'provider') return '/provider';
   return '/dashboard/appointments';
+}
+
+export function resolveSafeRoleRedirect(
+  redirectPath: string | null | undefined,
+  role?: UserRole | null
+): string {
+  const sanitized = sanitizeRedirectPath(redirectPath);
+  if (!sanitized) return getDefaultDashboardPath(role);
+  const pathOnly = sanitized.split('?')[0]?.split('#')[0] || '';
+  if (pathOnly.startsWith('/admin') && role !== 'admin') {
+    return getDefaultDashboardPath(role);
+  }
+  if (pathOnly.startsWith('/provider') && role !== 'provider') {
+    return getDefaultDashboardPath(role);
+  }
+  return sanitized;
 }
 
 export async function resolveLoginEmail(identifier: string): Promise<string> {

@@ -69,12 +69,13 @@ export function BlogAndCtaSection() {
               </p>
             </div>
 
-            <Link
-              href="/about"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground hover:text-accent transition-colors shrink-0"
+            <button
+              type="button"
+              onClick={() => setActiveArticle(BLOG_ARTICLES[0])}
+              className="inline-flex items-center gap-1.5 rounded-md text-xs font-semibold text-foreground hover:text-[#850E35] dark:hover:text-[#EE6983] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              View all articles <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+              Read featured guide <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           </div>
 
           <div className="grid gap-7 md:grid-cols-3">

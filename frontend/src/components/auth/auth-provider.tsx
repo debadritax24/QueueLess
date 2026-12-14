@@ -21,6 +21,10 @@ export interface AuthRefreshResult {
   usedFallback?: boolean;
 }
 
+export interface RefreshAuthOptions {
+  force?: boolean;
+}
+
 interface AuthContextValue {
   loading: boolean;
   configured: boolean;
@@ -28,7 +32,7 @@ interface AuthContextValue {
   authError: string | null;
   profile: Profile | null;
   provider: ServiceProvider | null;
-  refreshAuth: (knownSession?: Session | null) => Promise<AuthRefreshResult>;
+  refreshAuth: (knownSession?: Session | null, options?: RefreshAuthOptions) => Promise<AuthRefreshResult>;
   signOut: () => Promise<void>;
   openSignInModal: (redirectPath?: string) => void;
   closeSignInModal: () => void;
@@ -56,134 +60,164 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [signInOpen, setSignInOpen] = useState(false);
   const [modalRedirect, setModalRedirect] = useState<string | null>(null);
   const inFlightRef = useRef<Promise<AuthRefreshResult> | null>(null);
+  const requestSeqRef = useRef(0);
+  const suspendedErrorRef = useRef<string | null>(null);
 
   const configured = isSupabaseConfigured();
   const configIssue = getSupabaseConfigIssue();
 
-  const refreshAuth = useCallback((knownSession?: Session | null): Promise<AuthRefreshResult> => {
-    if (inFlightRef.current) {
-      return inFlightRef.current;
-    }
-
-    const run = async (): Promise<AuthRefreshResult> => {
-      const supabase = getSupabaseBrowserClient();
-      if (!supabase) {
-        setProfile(null);
-        setProvider(null);
-        setAuthError(null);
-        setLoading(false);
-        return { profile: null, provider: null };
+  const refreshAuth = useCallback(
+    (knownSession?: Session | null, options?: RefreshAuthOptions): Promise<AuthRefreshResult> => {
+      if (inFlightRef.current && !options?.force && knownSession === undefined) {
+        return inFlightRef.current;
       }
 
-      try {
-        const session =
-          knownSession !== undefined
-            ? knownSession
-            : (await supabase.auth.getSession()).data.session;
-
-        if (!session) {
-          setProfile(null);
-          setProvider(null);
-          setAuthError(null);
+      const seq = ++requestSeqRef.current;
+      const run = async (): Promise<AuthRefreshResult> => {
+        const supabase = getSupabaseBrowserClient();
+        if (!supabase) {
+          if (seq === requestSeqRef.current) {
+            setProfile(null);
+            setProvider(null);
+            setAuthError(null);
+            setLoading(false);
+          }
           return { profile: null, provider: null };
         }
 
-        // Fast path: read the user's own RLS-protected profile directly from Supabase
-        // instead of waiting on `/api/v1/auth/me` proxy + backend cold starts during sign-in.
-        const { data: directProfile, error: directProfileErr } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', session.user.id)
-          .maybeSingle();
-
-        if (!directProfileErr && directProfile) {
-          const typedProfile = directProfile as Profile;
-          if (!typedProfile.is_active) {
-            const suspendedMsg = 'Your account has been suspended by an administrator.';
-            await supabase.auth.signOut();
-            setProfile(null);
-            setProvider(null);
-            setAuthError(suspendedMsg);
-            return {
-              profile: null,
-              provider: null,
-              error: suspendedMsg,
-              errorCode: 'ACCOUNT_SUSPENDED',
-            };
-          }
-
-          let directProvider: ServiceProvider | null = null;
-          if (typedProfile.role === 'provider') {
-            const { data: prov } = await supabase
-              .from('service_providers')
-              .select('*')
-              .eq('user_id', session.user.id)
-              .maybeSingle();
-            directProvider = (prov as ServiceProvider | null) ?? null;
-          }
-
-          setProfile(typedProfile);
-          setProvider(directProvider);
-          setAuthError(null);
-          return { profile: typedProfile, provider: directProvider };
-        }
-
-        // Fallback to backend `/auth/me` if direct RLS read did not return a profile
         try {
-          const signal =
-            typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-              ? AbortSignal.timeout(5000)
-              : undefined;
-          const res = await apiRequest<{ profile: Profile; provider: ServiceProvider | null }>(
-            '/auth/me',
-            { auth: true, signal }
-          );
-          setProfile(res.data.profile);
-          setProvider(res.data.provider);
-          setAuthError(null);
-          return { profile: res.data.profile, provider: res.data.provider };
-        } catch (apiErr) {
-          if (apiErr instanceof ApiClientError && apiErr.status === 403) {
-            await supabase.auth.signOut();
-            setProfile(null);
-            setProvider(null);
-            setAuthError(apiErr.message);
+          const session =
+            knownSession !== undefined
+              ? knownSession
+              : (await supabase.auth.getSession()).data.session;
+
+          if (!session) {
+            if (seq === requestSeqRef.current) {
+              setProfile(null);
+              setProvider(null);
+              if (!suspendedErrorRef.current) {
+                setAuthError(null);
+              }
+            }
+            return { profile: null, provider: null };
+          }
+
+          // Fast path: read the user's own RLS-protected profile directly from Supabase
+          // instead of waiting on `/api/v1/auth/me` proxy + backend cold starts during sign-in.
+          const { data: directProfile, error: directProfileErr } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', session.user.id)
+            .maybeSingle();
+
+          if (!directProfileErr && directProfile) {
+            const typedProfile = directProfile as Profile;
+            if (!typedProfile.is_active) {
+              const suspendedMsg = 'Your account has been suspended by an administrator.';
+              suspendedErrorRef.current = suspendedMsg;
+              await supabase.auth.signOut();
+              if (seq === requestSeqRef.current) {
+                setProfile(null);
+                setProvider(null);
+                setAuthError(suspendedMsg);
+              }
+              return {
+                profile: null,
+                provider: null,
+                error: suspendedMsg,
+                errorCode: 'ACCOUNT_SUSPENDED',
+              };
+            }
+
+            let directProvider: ServiceProvider | null = null;
+            if (typedProfile.role === 'provider') {
+              const { data: prov } = await supabase
+                .from('service_providers')
+                .select('*')
+                .eq('user_id', session.user.id)
+                .maybeSingle();
+              directProvider = (prov as ServiceProvider | null) ?? null;
+            }
+
+            suspendedErrorRef.current = null;
+            if (seq === requestSeqRef.current) {
+              setProfile(typedProfile);
+              setProvider(directProvider);
+              setAuthError(null);
+            }
+            return { profile: typedProfile, provider: directProvider };
+          }
+
+          // Fallback to backend `/auth/me` if direct RLS read did not return a profile
+          try {
+            const signal =
+              typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+                ? AbortSignal.timeout(5000)
+                : undefined;
+            const res = await apiRequest<{ profile: Profile; provider: ServiceProvider | null }>(
+              '/auth/me',
+              { auth: true, signal }
+            );
+            suspendedErrorRef.current = null;
+            if (seq === requestSeqRef.current) {
+              setProfile(res.data.profile);
+              setProvider(res.data.provider);
+              setAuthError(null);
+            }
+            return { profile: res.data.profile, provider: res.data.provider };
+          } catch (apiErr) {
+            if (apiErr instanceof ApiClientError && apiErr.status === 403) {
+              suspendedErrorRef.current = apiErr.message;
+              await supabase.auth.signOut();
+              if (seq === requestSeqRef.current) {
+                setProfile(null);
+                setProvider(null);
+                setAuthError(apiErr.message);
+              }
+              return {
+                profile: null,
+                provider: null,
+                error: apiErr.message,
+                errorCode: apiErr.code,
+              };
+            }
+
+            const message =
+              apiErr instanceof Error ? apiErr.message : 'Unable to load your account profile.';
+            if (seq === requestSeqRef.current) {
+              setProfile(null);
+              setProvider(null);
+              setAuthError(message);
+            }
             return {
               profile: null,
               provider: null,
-              error: apiErr.message,
-              errorCode: apiErr.code,
+              error: message,
+              errorCode: apiErr instanceof ApiClientError ? apiErr.code : undefined,
             };
           }
-
-          const message =
-            apiErr instanceof Error ? apiErr.message : 'Unable to load your account profile.';
-          setProfile(null);
-          setProvider(null);
-          setAuthError(message);
-          return {
-            profile: null,
-            provider: null,
-            error: message,
-            errorCode: apiErr instanceof ApiClientError ? apiErr.code : undefined,
-          };
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Unable to verify session.';
+          if (seq === requestSeqRef.current) {
+            setProfile(null);
+            setProvider(null);
+            setAuthError(message);
+          }
+          return { profile: null, provider: null, error: message };
+        } finally {
+          if (seq === requestSeqRef.current) {
+            setLoading(false);
+            inFlightRef.current = null;
+          }
         }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Unable to verify session.';
-        setProfile(null);
-        setProvider(null);
-        setAuthError(message);
-        return { profile: null, provider: null, error: message };
-      } finally {
-        setLoading(false);
-        inFlightRef.current = null;
-      }
-    };
+      };
 
-    const promise = run();
-    inFlightRef.current = promise;
-    return promise;
-  }, []);
+      const promise = run();
+      inFlightRef.current = promise;
+      return promise;
+    },
+    []
+  );
 
   useEffect(() => {
     refreshAuth();
@@ -196,11 +230,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (event === 'SIGNED_OUT') {
         setProfile(null);
         setProvider(null);
-        setAuthError(null);
+        setAuthError(suspendedErrorRef.current);
         setLoading(false);
         return;
       }
-      refreshAuth(session);
+      refreshAuth(session, { force: event === 'SIGNED_IN' || event === 'USER_UPDATED' });
     });
 
     return () => subscription.unsubscribe();

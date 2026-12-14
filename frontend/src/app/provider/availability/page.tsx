@@ -29,6 +29,8 @@ export default function ProviderAvailabilityPage() {
   const [excStart, setExcStart] = useState('10:00');
   const [excEnd, setExcEnd] = useState('14:00');
   const [excReason, setExcReason] = useState('');
+  const [addingException, setAddingException] = useState(false);
+  const [deletingExcId, setDeletingExcId] = useState<string | null>(null);
 
   const loadSchedule = useCallback(async () => {
     if (!provider) {
@@ -95,6 +97,11 @@ export default function ProviderAvailabilityPage() {
 
   const addException = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!excClosed && (!excStart || !excEnd || excEnd <= excStart)) {
+      toast.error('Custom open hours require close time after open time.');
+      return;
+    }
+    setAddingException(true);
     try {
       await apiRequest('/provider/availability/exceptions', {
         method: 'POST',
@@ -113,19 +120,24 @@ export default function ProviderAvailabilityPage() {
       await loadSchedule();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to add override');
+    } finally {
+      setAddingException(false);
     }
   };
 
   const deleteException = async (id: string) => {
+    setDeletingExcId(id);
     try {
       await apiRequest(`/provider/availability/exceptions/${id}`, {
         method: 'DELETE',
         auth: true,
       });
-      toast.success('Override removed.');
+      toast.success('Date override removed.');
       await loadSchedule();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to delete override');
+      toast.error(err instanceof Error ? err.message : 'Delete failed');
+    } finally {
+      setDeletingExcId(null);
     }
   };
 
@@ -204,16 +216,25 @@ export default function ProviderAvailabilityPage() {
                         onChange={(e) => updateWindow(idx, { end_time: e.target.value })}
                         className="col-span-3 h-9 text-xs"
                       />
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        aria-label={`Remove shift ${idx + 1}`}
-                        className="col-span-2"
-                        onClick={() => removeWindow(idx)}
-                      >
-                        <Trash2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-                      </Button>
+                      <div className="col-span-2 flex items-center justify-end gap-1">
+                        <input
+                          type="checkbox"
+                          aria-label={`Shift ${idx + 1} enabled`}
+                          title={w.is_available ? 'Shift enabled' : 'Shift paused'}
+                          checked={w.is_available}
+                          onChange={(e) => updateWindow(idx, { is_available: e.target.checked })}
+                          className="h-4 w-4 rounded border-input accent-accent"
+                        />
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Remove shift ${idx + 1}`}
+                          onClick={() => removeWindow(idx)}
+                        >
+                          <Trash2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                        </Button>
+                      </div>
                     </div>
                   ))
                 )}
@@ -283,8 +304,8 @@ export default function ProviderAvailabilityPage() {
                       placeholder="e.g. Public Holiday"
                     />
                   </div>
-                  <Button type="submit" size="sm">
-                    Save Date Override
+                  <Button type="submit" size="sm" disabled={addingException}>
+                    {addingException ? 'Saving...' : 'Save Date Override'}
                   </Button>
                 </form>
 
@@ -309,6 +330,7 @@ export default function ProviderAvailabilityPage() {
                         <Button
                           size="icon"
                           variant="ghost"
+                          disabled={deletingExcId === exc.id}
                           aria-label={`Delete override for ${exc.exception_date}`}
                           onClick={() => deleteException(exc.id)}
                         >

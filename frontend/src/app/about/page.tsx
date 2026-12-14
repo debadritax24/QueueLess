@@ -22,6 +22,7 @@ export default function AboutPage() {
         scrollDistance={0.65}
         holdDistance={0.14}
         overlayScrim={0.58}
+        contentAlwaysVisible
         useWindowScroll
       >
         <div className="mx-auto max-w-2xl space-y-4 text-white">
@@ -42,11 +43,11 @@ export default function AboutPage() {
         <div className="grid gap-6 sm:grid-cols-2">
           <FlipCard
             fullWidth
-            height={220}
+            height={268}
             radius={20}
             tiltMax={5}
             glareOpacity={0.12}
-            ariaLabel="For customers card. Flip for details."
+            ariaLabel="For customers card. Click or press Enter to flip for details."
             front={
               <div className="flex h-full flex-col justify-between rounded-[20px] p-6">
                 <div className="flex items-center justify-between">
@@ -81,11 +82,11 @@ export default function AboutPage() {
 
           <FlipCard
             fullWidth
-            height={220}
+            height={268}
             radius={20}
             tiltMax={5}
             glareOpacity={0.12}
-            ariaLabel="For businesses card. Flip for details."
+            ariaLabel="For businesses card. Click or press Enter to flip for details."
             front={
               <div className="flex h-full flex-col justify-between rounded-[20px] p-6">
                 <div className="flex items-center justify-between">

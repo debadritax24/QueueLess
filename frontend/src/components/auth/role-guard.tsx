@@ -17,19 +17,25 @@ export function RoleGuard({
   allowedRoles: UserRole[];
   children: React.ReactNode;
 }) {
-  const { loading, configured, configIssue, profile } = useAuth();
+  const { loading, configured, configIssue, authError, profile } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
     if (!loading && configured && !profile) {
-      const target =
-        pathname && pathname !== '/login'
-          ? `/login?redirect=${encodeURIComponent(pathname)}`
-          : '/login';
-      router.replace(target);
+      const search = typeof window !== 'undefined' ? window.location.search : '';
+      const fullPath = `${pathname}${search}`;
+      const params = new URLSearchParams();
+      if (pathname && pathname !== '/login') {
+        params.set('redirect', fullPath);
+      }
+      if (authError) {
+        params.set('error', authError);
+      }
+      const qs = params.toString();
+      router.replace(qs ? `/login?${qs}` : '/login');
     }
-  }, [loading, configured, profile, pathname, router]);
+  }, [loading, configured, profile, authError, pathname, router]);
 
   if (loading) {
     return (

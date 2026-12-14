@@ -26,8 +26,8 @@ import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import {
   getAuthCallbackUrl,
-  getDefaultDashboardPath,
   resolveLoginEmail,
+  resolveSafeRoleRedirect,
   sanitizeRedirectPath,
 } from '@/lib/auth';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -51,6 +51,7 @@ export interface SignInCardProps {
   initialError?: string | null;
   resetSuccess?: boolean;
   initialShowForgetCard?: boolean;
+  initialRecoveryMode?: RecoveryDeliveryMode;
   compact?: boolean;
   onSuccess?: () => void;
   onNavigate?: () => void;
@@ -75,6 +76,7 @@ export function SignInCard({
   initialError = null,
   resetSuccess = false,
   initialShowForgetCard = false,
+  initialRecoveryMode = 'magic',
   compact = false,
   onSuccess,
   onNavigate,
@@ -98,7 +100,7 @@ export function SignInCard({
   const [needsConfirmationEmail, setNeedsConfirmationEmail] = useState<string | null>(null);
 
   const [forgetOpen, setForgetOpen] = useState(initialShowForgetCard);
-  const [recoveryMode, setRecoveryMode] = useState<RecoveryDeliveryMode>('magic');
+  const [recoveryMode, setRecoveryMode] = useState<RecoveryDeliveryMode>(initialRecoveryMode);
   const [sendingRecovery, setSendingRecovery] = useState(false);
   const [recoverySentTo, setRecoverySentTo] = useState<string | null>(null);
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
@@ -124,12 +126,13 @@ export function SignInCard({
   useEffect(() => {
     if (initialShowForgetCard) {
       setForgetOpen(true);
+      setRecoveryMode(initialRecoveryMode);
     }
-  }, [initialShowForgetCard]);
+  }, [initialShowForgetCard, initialRecoveryMode]);
 
   useEffect(() => {
     if (!compact && !authLoading && profile && !justSignedInRef.current) {
-      router.replace(safeRedirect ?? getDefaultDashboardPath(profile.role));
+      router.replace(resolveSafeRoleRedirect(safeRedirect, profile.role));
     }
   }, [compact, authLoading, profile, safeRedirect, router]);
 
@@ -164,7 +167,7 @@ export function SignInCard({
       }
 
       justSignedInRef.current = true;
-      const authResult = await refreshAuth(data.session);
+      const authResult = await refreshAuth(data.session, { force: true });
 
       if (!authResult.profile) {
         justSignedInRef.current = false;
@@ -178,7 +181,7 @@ export function SignInCard({
 
       toast.success(`Welcome back, ${authResult.profile.full_name}`);
       onSuccess?.();
-      const destination = safeRedirect ?? getDefaultDashboardPath(authResult.profile.role);
+      const destination = resolveSafeRoleRedirect(safeRedirect, authResult.profile.role);
       router.push(destination);
     } catch (err) {
       justSignedInRef.current = false;
@@ -206,7 +209,7 @@ export function SignInCard({
     try {
       const normalizedEmail = values.email.trim().toLowerCase();
       if (recoveryMode === 'magic') {
-        const nextTarget = safeRedirect ?? '/dashboard';
+        const nextTarget = safeRedirect ?? '/dashboard/appointments';
         const { error } = await supabase.auth.signInWithOtp({
           email: normalizedEmail,
           options: {
@@ -251,7 +254,7 @@ export function SignInCard({
 
     setResendingEmail(true);
     try {
-      const nextTarget = safeRedirect ?? '/dashboard';
+      const nextTarget = safeRedirect ?? '/dashboard/appointments';
       const { error } = await supabase.auth.resend({
         type: 'signup',
         email: needsConfirmationEmail,
@@ -281,7 +284,7 @@ export function SignInCard({
   };
 
   if (!authLoading && profile && !justSignedInRef.current) {
-    const destination = safeRedirect ?? getDefaultDashboardPath(profile.role);
+    const destination = resolveSafeRoleRedirect(safeRedirect, profile.role);
     return (
       <div className="space-y-4 py-2 text-center">
         <div className="space-y-1.5">
@@ -453,7 +456,7 @@ export function SignInCard({
             size="sm"
             onClick={toggleForgetCard}
             aria-expanded={forgetOpen}
-            className="shrink-0 text-xs font-semibold text-accent hover:text-accent"
+            className="shrink-0 text-xs font-semibold text-[#850E35] hover:text-[#850E35] dark:text-[#EE6983] dark:hover:text-[#EE6983]"
           >
             {forgetOpen ? 'Hide' : 'Recover'}
           </Button>

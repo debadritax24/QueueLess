@@ -14,34 +14,55 @@ import { apiRequest } from '@/lib/api';
 import type { Profile } from '@/types/api';
 
 export default function AdminUsersPage() {
-  const { profile: currentUser } = useAuth();
+  const { loading: authLoading, profile: currentUser } = useAuth();
   const [users, setUsers] = useState<Profile[]>([]);
   const [roleFilter, setRoleFilter] = useState('customer');
   const [q, setQ] = useState('');
+  const [debouncedQ, setDebouncedQ] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const loadUsers = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({ limit: '50' });
-      if (roleFilter !== 'all') params.set('role', roleFilter);
-      if (q.trim()) params.set('q', q.trim());
-      const res = await apiRequest<Profile[]>(`/admin/users?${params.toString()}`, { auth: true });
-      setUsers(res.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load users');
-    } finally {
-      setLoading(false);
-    }
-  }, [roleFilter, q]);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
-    loadUsers();
+    const t = setTimeout(() => setDebouncedQ(q), 220);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const loadUsers = useCallback(
+    async (signal?: AbortSignal) => {
+      if (authLoading || currentUser?.role !== 'admin') {
+        if (!authLoading) setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams({ limit: '50' });
+        if (roleFilter !== 'all') params.set('role', roleFilter);
+        if (debouncedQ.trim()) params.set('q', debouncedQ.trim());
+        const res = await apiRequest<Profile[]>(`/admin/users?${params.toString()}`, {
+          auth: true,
+          signal,
+        });
+        if (!signal?.aborted) setUsers(res.data);
+      } catch (err) {
+        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return;
+        setError(err instanceof Error ? err.message : 'Unable to load users');
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [authLoading, currentUser?.role, roleFilter, debouncedQ]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadUsers(controller.signal);
+    return () => controller.abort();
   }, [loadUsers]);
 
   const toggleActive = async (user: Profile) => {
+    setBusyId(user.id);
     try {
       await apiRequest(`/admin/users/${user.id}/status`, {
         method: 'PATCH',
@@ -52,6 +73,8 @@ export default function AdminUsersPage() {
       await loadUsers();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to update user status');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -114,10 +137,14 @@ export default function AdminUsersPage() {
                   <Button
                     size="sm"
                     variant={u.is_active ? 'destructive' : 'outline'}
-                    disabled={u.id === currentUser?.id}
+                    disabled={u.id === currentUser?.id || busyId === u.id}
                     onClick={() => toggleActive(u)}
                   >
-                    {u.is_active ? 'Suspend Account' : 'Reactivate'}
+                    {busyId === u.id
+                      ? 'Saving...'
+                      : u.is_active
+                      ? 'Suspend Account'
+                      : 'Reactivate'}
                   </Button>
                 </CardContent>
               </Card>

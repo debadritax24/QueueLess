@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const LEADERS = [
@@ -60,7 +60,7 @@ export function TestimonialsCarouselSection() {
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="text-center space-y-3">
           <h2 className="type-section-heading">Trusted by Local Leaders</h2>
-          <p className="mx-auto max-w-xl text-sm text-muted-foreground">
+          <p aria-live="polite" className="mx-auto max-w-xl text-sm text-muted-foreground">
             {activeLeader.quote}
           </p>
         </div>
@@ -71,7 +71,7 @@ export function TestimonialsCarouselSection() {
             <div
               key={item.id}
               className={cn(
-                'group flex flex-col justify-between transition-all duration-300',
+                'group min-w-0 flex flex-col justify-between transition-all duration-300',
                 isCenter
                   ? 'opacity-100 scale-100'
                   : 'opacity-45 grayscale hover:opacity-75 hidden md:flex'
@@ -102,8 +102,8 @@ export function TestimonialsCarouselSection() {
                 </button>
               )}
 
-              <div className="mt-3.5 flex items-start justify-between gap-3">
-                <div className="min-w-0">
+              <div className="mt-3.5 flex min-w-0 items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-foreground">{item.name}</p>
                   <p className="truncate text-xs text-muted-foreground">{item.role}</p>
                 </div>
@@ -111,9 +111,9 @@ export function TestimonialsCarouselSection() {
                 <Link
                   href={`/providers/${item.slug}`}
                   aria-label={`View ${item.name} provider page`}
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-border bg-card text-[11px] font-bold text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  in
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
@@ -130,6 +130,20 @@ export function TestimonialsCarouselSection() {
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
+          <div className="flex items-center gap-1.5 md:hidden" aria-label="Slide position">
+            {LEADERS.map((l, idx) => (
+              <button
+                key={l.id}
+                type="button"
+                onClick={() => setCenterIdx(idx)}
+                aria-label={`Show testimonial ${idx + 1}: ${l.name}`}
+                className={cn(
+                  'h-2 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  idx === centerIdx ? 'w-5 bg-primary' : 'w-2 bg-border'
+                )}
+              />
+            ))}
+          </div>
           <button
             type="button"
             onClick={next}

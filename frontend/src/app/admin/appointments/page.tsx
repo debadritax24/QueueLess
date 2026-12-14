@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useAuth } from '@/components/auth/auth-provider';
 import { RoleGuard } from '@/components/auth/role-guard';
 import { AdminNav } from '@/components/navigation/admin-nav';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/shared/state-panels';
@@ -22,6 +23,7 @@ import { formatCurrency, formatDateTime } from '@/lib/utils';
 import type { Appointment } from '@/types/api';
 
 export default function AdminAppointmentsPage() {
+  const { loading: authLoading, profile } = useAuth();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -29,36 +31,49 @@ export default function AdminAppointmentsPage() {
 
   const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null);
   const [reason, setReason] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const loadAppointments = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({ limit: '50' });
-      if (statusFilter !== 'all') params.set('status', statusFilter);
-      const res = await apiRequest<Appointment[]>(`/admin/appointments?${params.toString()}`, {
-        auth: true,
-      });
-      setAppointments(res.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to fetch platform appointments');
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter]);
+  const loadAppointments = useCallback(
+    async (signal?: AbortSignal) => {
+      if (authLoading || profile?.role !== 'admin') {
+        if (!authLoading) setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams({ limit: '50' });
+        if (statusFilter !== 'all') params.set('status', statusFilter);
+        const res = await apiRequest<Appointment[]>(`/admin/appointments?${params.toString()}`, {
+          auth: true,
+          signal,
+        });
+        if (!signal?.aborted) setAppointments(res.data);
+      } catch (err) {
+        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return;
+        setError(err instanceof Error ? err.message : 'Unable to fetch platform appointments');
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [authLoading, profile?.role, statusFilter]
+  );
 
   useEffect(() => {
-    loadAppointments();
+    const controller = new AbortController();
+    loadAppointments(controller.signal);
+    return () => controller.abort();
   }, [loadAppointments]);
 
   const forceCancel = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cancelTarget) return;
+    if (!cancelTarget || submitting) return;
     const trimmed = reason.trim();
     if (trimmed.length < 3) {
       toast.error('Please enter a moderation reason of at least 3 characters.');
       return;
     }
+    setSubmitting(true);
     try {
       await apiRequest(`/admin/appointments/${cancelTarget.id}/cancel`, {
         method: 'PATCH',
@@ -71,6 +86,8 @@ export default function AdminAppointmentsPage() {
       await loadAppointments();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Cancellation failed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -130,8 +147,15 @@ export default function AdminAppointmentsPage() {
                       {formatCurrency(a.price_cents_snapshot, a.service?.currency ?? 'INR')}
                     </div>
                   </div>
-                  {['pending', 'confirmed'].includes(a.status) && (
-                    <Button size="sm" variant="destructive" onClick={() => setCancelTarget(a)}>
+                  {['pending', 'confirmed', 'in_progress'].includes(a.status) && (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => {
+                        setReason('');
+                        setCancelTarget(a);
+                      }}
+                    >
                       Force Cancel
                     </Button>
                   )}
@@ -165,8 +189,8 @@ export default function AdminAppointmentsPage() {
               <Button type="button" variant="outline" onClick={() => setCancelTarget(null)}>
                 Close
               </Button>
-              <Button type="submit" variant="destructive">
-                Confirm Cancel
+              <Button type="submit" variant="destructive" disabled={submitting}>
+                {submitting ? 'Cancelling...' : 'Confirm Cancel'}
               </Button>
             </div>
           </form>

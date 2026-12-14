@@ -27,20 +27,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { MOCK_FEATURED_PROVIDERS } from '@/data/mock-providers';
 import { ApiClientError, apiRequest } from '@/lib/api';
-import { DAY_NAMES, formatCurrency } from '@/lib/utils';
+import { DAY_NAMES, formatCurrency, getTodayIsoInTimezone } from '@/lib/utils';
 import type {
   AvailabilityWindow,
   AvailableSlot,
   ServiceItem,
   ServiceProvider,
 } from '@/types/api';
-
-function todayDateIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')}`;
-}
 
 export default function ProviderBookingPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -65,7 +58,9 @@ export default function ProviderBookingPage() {
   const preselectedSlotRef = useRef<string | null>(searchParams.get('slot'));
 
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState<string>(validQueryDate ?? todayDateIso());
+  const [selectedDate, setSelectedDate] = useState<string>(
+    validQueryDate ?? getTodayIsoInTimezone('Asia/Kolkata')
+  );
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [slotsError, setSlotsError] = useState<string | null>(null);
@@ -76,30 +71,38 @@ export default function ProviderBookingPage() {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState('other');
   const [reportDesc, setReportDesc] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     setLoadingPage(true);
     setPageError(null);
+    setSlots([]);
+    setSelectedSlot(null);
+    setCustomerNotes('');
 
     apiRequest<{
       provider: ServiceProvider;
       services: ServiceItem[];
       availability: AvailabilityWindow[];
-    }>(`/providers/${slug}`)
+    }>(`/providers/${slug}`, { auth: true, signal: controller.signal })
       .then((res) => {
         if (!active) return;
         setProvider(res.data.provider);
         setServices(res.data.services);
         setAvailability(res.data.availability);
         setPreviewReason(null);
+        if (!validQueryDate) {
+          setSelectedDate(getTodayIsoInTimezone(res.data.provider.timezone || 'Asia/Kolkata'));
+        }
         const querySvc = queryServiceRef.current;
         const initialSvc =
           res.data.services.find((s) => s.id === querySvc)?.id ?? res.data.services[0]?.id ?? '';
         setSelectedServiceId(initialSvc);
       })
       .catch((err) => {
-        if (!active) return;
+        if (!active || controller.signal.aborted) return;
         const mockMatch = MOCK_FEATURED_PROVIDERS.find((m) => m.slug === slug || m.id === slug);
         if (mockMatch) {
           setProvider({
@@ -152,17 +155,19 @@ export default function ProviderBookingPage() {
       });
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [slug]);
+  }, [slug, validQueryDate]);
 
-  const loadSlots = useCallback(async () => {
-    if (!provider || !selectedServiceId || !selectedDate) return;
-    if (isOfflinePreview) {
-      const mockMatch = MOCK_FEATURED_PROVIDERS.find((m) => m.id === provider.id);
-      const previewTimes = mockMatch?.sample_slots ?? ['09:30', '11:00', '14:30', '16:00'];
-      const durationMins =
-        services.find((s) => s.id === selectedServiceId)?.duration_minutes ?? 30;
-      const mappedSlots = previewTimes.map((t) => {
+  const loadSlots = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!provider || !selectedServiceId || !selectedDate) return;
+      if (isOfflinePreview) {
+        const mockMatch = MOCK_FEATURED_PROVIDERS.find((m) => m.id === provider.id);
+        const previewTimes = mockMatch?.sample_slots ?? ['09:30', '11:00', '14:30', '16:00'];
+        const durationMins =
+          services.find((s) => s.id === selectedServiceId)?.duration_minutes ?? 30;
+        const mappedSlots = previewTimes.map((t) => {
           const [hh, mm] = t.split(':').map(Number);
           const total = (hh ?? 9) * 60 + (mm ?? 0) + durationMins;
           const endHh = String(Math.floor(total / 60) % 24).padStart(2, '0');
@@ -175,38 +180,45 @@ export default function ProviderBookingPage() {
             local_end: localEnd,
           };
         });
-      setSlots(mappedSlots);
-      if (preselectedSlotRef.current) {
-        const match = mappedSlots.find((s) => s.local_start === preselectedSlotRef.current);
-        if (match) setSelectedSlot(match);
-        preselectedSlotRef.current = null;
+        setSlots(mappedSlots);
+        if (preselectedSlotRef.current) {
+          const match = mappedSlots.find((s) => s.local_start === preselectedSlotRef.current);
+          if (match) setSelectedSlot(match);
+          preselectedSlotRef.current = null;
+        }
+        return;
       }
-      return;
-    }
 
-    setLoadingSlots(true);
-    setSlotsError(null);
-    setSelectedSlot(null);
-    try {
-      const res = await apiRequest<{ slots: AvailableSlot[] }>(
-        `/providers/${provider.id}/slots?serviceId=${selectedServiceId}&date=${selectedDate}`
-      );
-      setSlots(res.data.slots);
-      if (preselectedSlotRef.current) {
-        const match = res.data.slots.find((s) => s.local_start === preselectedSlotRef.current);
-        if (match) setSelectedSlot(match);
-        preselectedSlotRef.current = null;
+      setLoadingSlots(true);
+      setSlotsError(null);
+      setSelectedSlot(null);
+      try {
+        const res = await apiRequest<{ slots: AvailableSlot[] }>(
+          `/providers/${provider.id}/slots?serviceId=${selectedServiceId}&date=${selectedDate}`,
+          { signal }
+        );
+        if (signal?.aborted) return;
+        setSlots(res.data.slots);
+        if (preselectedSlotRef.current) {
+          const match = res.data.slots.find((s) => s.local_start === preselectedSlotRef.current);
+          if (match) setSelectedSlot(match);
+          preselectedSlotRef.current = null;
+        }
+      } catch (err) {
+        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return;
+        setSlotsError(err instanceof Error ? err.message : 'Could not fetch available slots');
+        setSlots([]);
+      } finally {
+        if (!signal?.aborted) setLoadingSlots(false);
       }
-    } catch (err) {
-      setSlotsError(err instanceof Error ? err.message : 'Could not fetch available slots');
-      setSlots([]);
-    } finally {
-      setLoadingSlots(false);
-    }
-  }, [provider, selectedServiceId, selectedDate, isOfflinePreview, services]);
+    },
+    [provider, selectedServiceId, selectedDate, isOfflinePreview, services]
+  );
 
   useEffect(() => {
-    loadSlots();
+    const controller = new AbortController();
+    loadSlots(controller.signal);
+    return () => controller.abort();
   }, [loadSlots]);
 
   const selectedService = useMemo(
@@ -301,12 +313,13 @@ export default function ProviderBookingPage() {
 
   const submitReport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!provider || isOfflinePreview) return;
+    if (!provider || isOfflinePreview || reportSubmitting) return;
     const trimmedDesc = reportDesc.trim();
     if (trimmedDesc.length < 10) {
       toast.error('Please enter at least 10 characters describing the issue.');
       return;
     }
+    setReportSubmitting(true);
     try {
       await apiRequest('/reports', {
         method: 'POST',
@@ -323,6 +336,8 @@ export default function ProviderBookingPage() {
       setReportDesc('');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to submit report');
+    } finally {
+      setReportSubmitting(false);
     }
   };
 
@@ -421,7 +436,7 @@ export default function ProviderBookingPage() {
                   const isSwitchingService = svcId !== selectedServiceId;
                   setSelectedServiceId(svcId);
                   if (slotLocalStart) {
-                    const today = todayDateIso();
+                    const today = getTodayIsoInTimezone(provider.timezone || 'Asia/Kolkata');
                     if (isSwitchingService || selectedDate !== today) {
                       preselectedSlotRef.current = slotLocalStart;
                       if (selectedDate !== today) {
@@ -445,6 +460,7 @@ export default function ProviderBookingPage() {
                 selectedDate={selectedDate}
                 onSelectDate={setSelectedDate}
                 disablePast
+                timeZone={provider.timezone}
               />
 
               <Card>
@@ -562,9 +578,16 @@ export default function ProviderBookingPage() {
                 <Button variant="mint" className="w-full" asChild>
                   <Link
                     href={`/login?redirect=${encodeURIComponent(
-                      selectedService
-                        ? `/providers/${provider.slug}?service=${selectedService.id}`
-                        : `/providers/${provider.slug}`
+                      (() => {
+                        const params = new URLSearchParams();
+                        if (selectedService) params.set('service', selectedService.id);
+                        if (selectedDate) params.set('date', selectedDate);
+                        if (selectedSlot) params.set('slot', selectedSlot.local_start);
+                        const qs = params.toString();
+                        return qs
+                          ? `/providers/${provider.slug}?${qs}`
+                          : `/providers/${provider.slug}`;
+                      })()
                     )}`}
                   >
                     Sign in to Book Appointment
@@ -636,7 +659,9 @@ export default function ProviderBookingPage() {
               <Button type="button" variant="outline" onClick={() => setReportOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Submit Report</Button>
+              <Button type="submit" disabled={reportSubmitting}>
+                {reportSubmitting ? 'Submitting...' : 'Submit Report'}
+              </Button>
             </div>
           </form>
         </DialogContent>

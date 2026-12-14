@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { DateTime } from 'luxon';
 import { z } from 'zod';
 import { createAuthMiddleware } from '../middleware/auth';
 import { validateBody, validateQuery } from '../middleware/validate';
 import { DataStore } from '../repositories/dataStore';
 import { AppError } from '../utils/errors';
 import { sendError, sendSuccess } from '../utils/response';
+import { isValidIanaTimezone } from '../utils/slots';
 
 const usernameSchema = z
   .string()
@@ -23,6 +23,19 @@ const checkAvailabilitySchema = z.object({
   username: usernameSchema.optional(),
 });
 
+const safeHttpUrlSchema = z
+  .string()
+  .trim()
+  .url('Enter a valid URL')
+  .refine((val) => {
+    try {
+      const protocol = new URL(val).protocol;
+      return protocol === 'http:' || protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'Avatar URL must use http:// or https://');
+
 const updateMeSchema = z.object({
   username: usernameSchema.optional(),
   full_name: z.string().trim().min(2).max(120).optional(),
@@ -30,9 +43,9 @@ const updateMeSchema = z.object({
   timezone: z
     .string()
     .trim()
-    .refine((tz) => DateTime.now().setZone(tz).isValid, 'Invalid IANA timezone')
+    .refine(isValidIanaTimezone, 'Invalid IANA timezone')
     .optional(),
-  avatar_url: z.string().url().nullable().optional(),
+  avatar_url: safeHttpUrlSchema.nullable().optional(),
 });
 
 const providerOnboardingSchema = z.object({
@@ -45,7 +58,7 @@ const providerOnboardingSchema = z.object({
   timezone: z
     .string()
     .trim()
-    .refine((tz) => DateTime.now().setZone(tz).isValid, 'Invalid IANA timezone')
+    .refine(isValidIanaTimezone, 'Invalid IANA timezone')
     .default('Asia/Kolkata'),
   auto_confirm_bookings: z.boolean().default(false),
 });
@@ -62,6 +75,12 @@ export function createAuthRouter(store: DataStore): Router {
           max: 20,
           standardHeaders: true,
           legacyHeaders: false,
+          validate: false,
+          keyGenerator: (req) =>
+            req.headers['x-vercel-forwarded-for']?.toString().split(',')[0]?.trim() ||
+            req.headers['x-real-ip']?.toString().trim() ||
+            req.ip ||
+            'unknown',
           handler: (req, res) => {
             sendError(
               res,

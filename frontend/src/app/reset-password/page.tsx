@@ -150,7 +150,7 @@ export default function ResetPasswordPage() {
                 </span>
               </div>
               <Button variant="default" className="w-full" asChild>
-                <Link href="/login?mode=forgot">Request a new reset link</Link>
+                <Link href="/login?mode=reset">Request a new reset link</Link>
               </Button>
             </div>
           ) : (

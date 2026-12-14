@@ -83,10 +83,23 @@ export async function apiRequest<T>(
 
   const payload = await response.json().catch(() => null);
   if (!response.ok || !payload?.success) {
+    const details = Array.isArray(payload?.error?.details)
+      ? (payload.error.details as Array<{ path?: string; message?: string }>)
+      : undefined;
+    const firstDetail = details?.find((d) => typeof d?.message === 'string' && d.message.trim());
+    const baseMessage: string =
+      payload?.error?.message ?? `Request failed (${response.status})`;
+    const resolvedMessage =
+      firstDetail?.message &&
+      (baseMessage.toLowerCase().includes('validation failed') ||
+        baseMessage === 'Validation error.')
+        ? `${firstDetail.path ? `${firstDetail.path}: ` : ''}${firstDetail.message}`
+        : baseMessage;
+
     throw new ApiClientError(
       response.status,
       payload?.error?.code ?? 'REQUEST_FAILED',
-      payload?.error?.message ?? `Request failed (${response.status})`,
+      resolvedMessage,
       payload?.error?.details
     );
   }

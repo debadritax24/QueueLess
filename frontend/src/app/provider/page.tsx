@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { apiRequest } from '@/lib/api';
-import { formatCurrency, formatDateTime } from '@/lib/utils';
+import { formatCurrency, formatDateTime, isValidIanaTimezoneClient } from '@/lib/utils';
 import type { Appointment, ProviderCategory } from '@/types/api';
 
 interface ProviderAnalytics {
@@ -46,6 +46,21 @@ export default function ProviderDashboardPage() {
   );
   const [autoConfirm, setAutoConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [editingRejected, setEditingRejected] = useState(false);
+  const [busyApptId, setBusyApptId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (provider && editingRejected) {
+      setBusinessName(provider.business_name);
+      setCategory(provider.category);
+      setDescription(provider.description ?? '');
+      setAddress(provider.address ?? '');
+      setCity(provider.city ?? '');
+      setPhone(provider.phone ?? '');
+      setTimezone(provider.timezone);
+      setAutoConfirm(provider.auto_confirm_bookings);
+    }
+  }, [provider, editingRejected]);
 
   const loadDashboard = useCallback(async () => {
     if (!provider) return;
@@ -70,24 +85,33 @@ export default function ProviderDashboardPage() {
 
   const handleOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (businessName.trim().length < 2) {
+      toast.error('Business name must be at least 2 characters.');
+      return;
+    }
+    if (!isValidIanaTimezoneClient(timezone)) {
+      toast.error('Enter a valid IANA timezone (e.g. Asia/Kolkata).');
+      return;
+    }
     setSubmitting(true);
     try {
       await apiRequest('/auth/provider-onboarding', {
         method: 'POST',
         auth: true,
         body: JSON.stringify({
-          business_name: businessName,
+          business_name: businessName.trim(),
           category,
-          description: description || null,
-          address: address || null,
-          city: city || null,
-          phone: phone || null,
-          timezone,
+          description: description.trim() || null,
+          address: address.trim() || null,
+          city: city.trim() || null,
+          phone: phone.trim() || null,
+          timezone: timezone.trim(),
           auto_confirm_bookings: autoConfirm,
         }),
       });
       toast.success('Business profile submitted for admin approval!');
-      await refreshAuth();
+      setEditingRejected(false);
+      await refreshAuth(undefined, { force: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Onboarding failed');
     } finally {
@@ -96,6 +120,7 @@ export default function ProviderDashboardPage() {
   };
 
   const handleDecision = async (apptId: string, status: 'confirmed' | 'rejected') => {
+    setBusyApptId(apptId);
     try {
       await apiRequest(`/provider/appointments/${apptId}/status`, {
         method: 'PATCH',
@@ -109,16 +134,20 @@ export default function ProviderDashboardPage() {
       await loadDashboard();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Action failed');
+    } finally {
+      setBusyApptId(null);
     }
   };
 
   return (
     <RoleGuard allowedRoles={['provider']}>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
-        {!provider ? (
+        {!provider || editingRejected ? (
           <Card className="mx-auto max-w-2xl">
             <CardHeader>
-              <CardTitle>Complete Your Provider Onboarding</CardTitle>
+              <CardTitle>
+                {editingRejected ? 'Update & Re-Submit Provider Application' : 'Complete Your Provider Onboarding'}
+              </CardTitle>
               <CardDescription>
                 Set up your business profile so administrators can verify and list you on QueueLess.
               </CardDescription>
@@ -204,12 +233,25 @@ export default function ProviderDashboardPage() {
             </div>
 
             {provider.approval_status !== 'approved' && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-                Your provider account status is currently{' '}
-                <strong className="capitalize">{provider.approval_status}</strong>. You can configure
-                your services and working schedule now; customers can discover and book once an
-                administrator approves your profile.
-                {provider.status_reason && <div className="mt-1">Note: {provider.status_reason}</div>}
+              <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  Your provider account status is currently{' '}
+                  <strong className="capitalize">{provider.approval_status}</strong>.{' '}
+                  {provider.approval_status === 'rejected'
+                    ? 'Update your business details and re-submit for administrator review.'
+                    : 'You can configure your services and working schedule now; customers can discover and book once an administrator approves your profile.'}
+                  {provider.status_reason && <div className="mt-1">Note: {provider.status_reason}</div>}
+                </div>
+                {provider.approval_status === 'rejected' && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEditingRejected(true)}
+                  >
+                    Edit &amp; Re-submit
+                  </Button>
+                )}
               </div>
             )}
 
@@ -277,12 +319,17 @@ export default function ProviderDashboardPage() {
                           </div>
                         </div>
                         <div className="flex gap-2">
-                          <Button size="sm" onClick={() => handleDecision(a.id, 'confirmed')}>
+                          <Button
+                            size="sm"
+                            disabled={busyApptId === a.id}
+                            onClick={() => handleDecision(a.id, 'confirmed')}
+                          >
                             <Check className="h-4 w-4" /> Accept
                           </Button>
                           <Button
                             size="sm"
                             variant="destructive"
+                            disabled={busyApptId === a.id}
                             onClick={() => handleDecision(a.id, 'rejected')}
                           >
                             <X className="h-4 w-4" /> Reject

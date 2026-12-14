@@ -15,6 +15,7 @@ This directory contains the PostgreSQL schema, Row Level Security (RLS) policies
 5. `migrations/005_username_support.sql` — Adds unique case-insensitive `username` support on `public.profiles` and updates `handle_new_user()`.
 6. `migrations/006_security_hardening.sql` — Revokes direct `anon`/`authenticated` `EXECUTE` privileges on `SECURITY DEFINER` RPCs so only `service_role` (Express backend) can execute them.
 7. `migrations/007_schema_grants.sql` — Grants explicit `public` schema, table, and sequence privileges for `service_role`, `authenticated`, and public catalog `SELECT` for `anon` (still governed by RLS).
+8. `migrations/008_security_and_bug_fixes.sql` — Prevents provider self-approval on `INSERT`, blocks `profiles.email`/`created_at` edits, filters suspended owners on public RLS reads, hardens `handle_new_user()`, adds atomic `replace_provider_availability_atomic`, and enforces least-privilege table/column grants.
 
 ## Creating an Administrator Account
 

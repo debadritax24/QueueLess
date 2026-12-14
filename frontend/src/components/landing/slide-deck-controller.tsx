@@ -20,6 +20,7 @@ const SLIDES = [
 
 export function SlideDeckController() {
   const [activeId, setActiveId] = useState<string>('hero');
+  const [isOnDarkHero, setIsOnDarkHero] = useState<boolean>(true);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -35,25 +36,33 @@ export function SlideDeckController() {
     );
     if (elements.length === 0) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        let best: IntersectionObserverEntry | null = null;
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            if (!best || entry.intersectionRatio > best.intersectionRatio) {
-              best = entry;
-            }
-          }
-        }
-        if (best?.target?.id) {
-          setActiveId(best.target.id);
-        }
-      },
-      { threshold: [0.35, 0.55, 0.75] }
-    );
+    const updateActiveSlide = () => {
+      const centerY = window.innerHeight / 2;
+      const heroEl = document.getElementById('hero');
+      if (heroEl) {
+        const heroRect = heroEl.getBoundingClientRect();
+        setIsOnDarkHero(heroRect.top <= centerY && heroRect.bottom >= centerY);
+      }
 
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+      let currentId = elements[0].id;
+      for (const el of elements) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= centerY) {
+          currentId = el.id;
+        } else {
+          break;
+        }
+      }
+      setActiveId(currentId);
+    };
+
+    updateActiveSlide();
+    window.addEventListener('scroll', updateActiveSlide, { passive: true });
+    window.addEventListener('resize', updateActiveSlide, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateActiveSlide);
+      window.removeEventListener('resize', updateActiveSlide);
+    };
   }, []);
 
   const activeIdx = Math.max(
@@ -64,11 +73,15 @@ export function SlideDeckController() {
   const jumpTo = (id: string) => {
     const target = document.getElementById(id);
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({
+        behavior: prefersReduced ? 'auto' : 'smooth',
+        block: 'start',
+      });
     }
   };
-
-  const isOnDarkHero = activeId === 'hero';
 
   return (
     <nav
@@ -81,7 +94,7 @@ export function SlideDeckController() {
         onClick={() => jumpTo(SLIDES[Math.max(0, activeIdx - 1)].id)}
         aria-label="Previous slide"
         className={cn(
-          'inline-flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition-all disabled:opacity-25',
+          'inline-flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition-all disabled:opacity-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           isOnDarkHero
             ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
             : 'border-border bg-card/85 text-foreground hover:bg-secondary'
@@ -92,7 +105,7 @@ export function SlideDeckController() {
 
       <div
         className={cn(
-          'flex flex-col items-center gap-2 rounded-full border px-2 py-2.5 backdrop-blur-md transition-colors',
+          'flex flex-col items-center gap-1 rounded-full border px-1.5 py-2 backdrop-blur-md transition-colors',
           isOnDarkHero
             ? 'border-white/15 bg-black/25'
             : 'border-border bg-card/80 shadow-calm'
@@ -108,7 +121,7 @@ export function SlideDeckController() {
               aria-label={`Slide ${idx + 1}: ${slide.label}`}
               aria-current={isCurrent ? 'step' : undefined}
               title={`${idx + 1}. ${slide.label}`}
-              className="group relative flex h-3 w-3 items-center justify-center focus:outline-none"
+              className="group relative flex h-4 w-4 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span
                 className={cn(
@@ -133,7 +146,7 @@ export function SlideDeckController() {
         onClick={() => jumpTo(SLIDES[Math.min(SLIDES.length - 1, activeIdx + 1)].id)}
         aria-label="Next slide"
         className={cn(
-          'inline-flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition-all disabled:opacity-25',
+          'inline-flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition-all disabled:opacity-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           isOnDarkHero
             ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
             : 'border-border bg-card/85 text-foreground hover:bg-secondary'

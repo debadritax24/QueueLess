@@ -63,8 +63,8 @@ export function mapDatabaseError(err: unknown): AppError {
     return new AppError(404, 'NOT_FOUND', 'The referenced target record does not exist.');
   }
 
-  if (pgErr?.code === '22P02') {
-    return new AppError(400, 'VALIDATION_ERROR', 'Invalid identifier or input format.');
+  if (pgErr?.code === '22P02' || pgErr?.code === '22023') {
+    return new AppError(400, 'VALIDATION_ERROR', 'Invalid identifier, timezone, or input format.');
   }
 
   if (msg.includes('OUTSIDE_AVAILABILITY')) {

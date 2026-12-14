@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { apiRequest } from '@/lib/api';
+import { isValidIanaTimezoneClient } from '@/lib/utils';
 import type { ProviderCategory } from '@/types/api';
 
 export default function ProviderSettingsPage() {
@@ -42,23 +43,31 @@ export default function ProviderSettingsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (businessName.trim().length < 2) {
+      toast.error('Business name must be at least 2 characters.');
+      return;
+    }
+    if (!isValidIanaTimezoneClient(timezone)) {
+      toast.error('Enter a valid IANA timezone (e.g. Asia/Kolkata).');
+      return;
+    }
     setSaving(true);
     try {
       await apiRequest('/provider/profile', {
         method: 'PATCH',
         auth: true,
         body: JSON.stringify({
-          business_name: businessName,
+          business_name: businessName.trim(),
           category,
           description: description.trim() || null,
           address: address.trim() || null,
           city: city.trim() || null,
           phone: phone.trim() || null,
-          timezone,
+          timezone: timezone.trim(),
           auto_confirm_bookings: autoConfirm,
         }),
       });
-      await refreshAuth();
+      await refreshAuth(undefined, { force: true });
       toast.success('Business settings updated.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Update failed');

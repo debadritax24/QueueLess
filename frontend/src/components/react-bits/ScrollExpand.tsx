@@ -134,10 +134,15 @@ export default function ScrollExpand({
       if (c.contentAlwaysVisible) {
         overlayRef.current.style.opacity = '1';
         overlayRef.current.style.transform = 'none';
+        overlayRef.current.style.pointerEvents = 'auto';
+        overlayRef.current.style.visibility = 'visible';
       } else {
         const inn = smoothstep(0.68, 1, p);
         overlayRef.current.style.opacity = `${inn}`;
         overlayRef.current.style.transform = `translate3d(0, ${18 * (1 - inn)}px, 0)`;
+        const interactive = inn > 0.05;
+        overlayRef.current.style.pointerEvents = interactive ? 'auto' : 'none';
+        overlayRef.current.style.visibility = interactive ? 'visible' : 'hidden';
       }
     }
   }, []);
@@ -151,26 +156,40 @@ export default function ScrollExpand({
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let raf = 0;
+    let lastTs = 0;
     let current = 0;
     let target = 0;
     let stageH = 0;
     let running = false;
 
+    const getNavOffset = () => {
+      const c = propsRef.current;
+      if (!c.useWindowScroll) return 0;
+      const header = document.querySelector('header');
+      return header ? header.getBoundingClientRect().height : 0;
+    };
+
     const measure = () => {
       const c = propsRef.current;
-      const baseH = c.useWindowScroll ? window.innerHeight : root.clientHeight;
+      const navOffset = getNavOffset();
+      const baseH = c.useWindowScroll ? Math.max(320, window.innerHeight - navOffset) : root.clientHeight;
       if (baseH <= 0) return;
+
+      stage.style.top = c.useWindowScroll ? `${navOffset}px` : '0px';
+
+      const effectiveScroll = reduceMotion ? 0 : Math.max(0, c.scrollDistance);
+      const effectiveHold = reduceMotion ? 0 : Math.max(0, c.holdDistance);
 
       if (c.contentAlwaysVisible && overlayRef.current) {
         const contentH = overlayRef.current.scrollHeight;
         stageH = Math.max(baseH, contentH + 32);
         stage.style.minHeight = `${stageH}px`;
         stage.style.height = 'auto';
-        track.style.height = `${stageH + baseH * Math.max(0, c.scrollDistance) + baseH * Math.max(0, c.holdDistance)}px`;
+        track.style.height = `${stageH + baseH * effectiveScroll + baseH * effectiveHold}px`;
       } else {
         stageH = baseH;
         stage.style.height = `${stageH}px`;
-        track.style.height = `${stageH * (1 + Math.max(0, c.scrollDistance) + Math.max(0, c.holdDistance))}px`;
+        track.style.height = `${stageH * (1 + effectiveScroll + effectiveHold)}px`;
       }
 
       const w = root.clientWidth || stageH;
@@ -180,22 +199,26 @@ export default function ScrollExpand({
     const readProgress = () => {
       const c = propsRef.current;
       if (!c.enabled || reduceMotion) return 1;
-      const baseH = c.useWindowScroll ? window.innerHeight : root.clientHeight;
+      const navOffset = getNavOffset();
+      const baseH = c.useWindowScroll ? Math.max(320, window.innerHeight - navOffset) : root.clientHeight;
       const span = Math.max(1, baseH * Math.max(0.01, c.scrollDistance));
       if (c.useWindowScroll) {
-        const top = track.getBoundingClientRect().top;
+        const top = track.getBoundingClientRect().top - navOffset;
         return clamp(-top / span, 0, 1);
       }
       return clamp(root.scrollTop / span, 0, 1);
     };
 
-    const tick = () => {
+    const tick = (ts: number) => {
       const c = propsRef.current;
-      const k = c.smoothing <= 0 ? 1 : 1 - Math.exp(-1 / (60 * c.smoothing));
+      const dt = lastTs ? Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000)) : 1 / 60;
+      lastTs = ts;
+      const k = c.smoothing <= 0 ? 1 : 1 - Math.exp(-dt / Math.max(0.01, c.smoothing));
       current += (target - current) * k;
       if (Math.abs(target - current) < 0.0004) {
         current = target;
         running = false;
+        lastTs = 0;
       }
       applyProgress(current);
       raf = running ? requestAnimationFrame(tick) : 0;
@@ -204,6 +227,7 @@ export default function ScrollExpand({
     const kick = () => {
       if (running) return;
       running = true;
+      lastTs = 0;
       if (!raf) raf = requestAnimationFrame(tick);
     };
 
@@ -242,7 +266,7 @@ export default function ScrollExpand({
       window.removeEventListener('resize', onResize);
       ro.disconnect();
     };
-  }, [applyProgress, useWindowScroll]);
+  }, [applyProgress, useWindowScroll, enabled, scrollDistance, holdDistance, contentAlwaysVisible]);
 
   return (
     <div
@@ -290,15 +314,15 @@ export default function ScrollExpand({
                 {children}
               </div>
             ) : null}
+            {scrollHint ? (
+              <div ref={hintRef} className="scroll-expand__hint">
+                {scrollHint}
+              </div>
+            ) : null}
           </div>
           {title ? (
             <div ref={titleRef} className="scroll-expand__title font-display">
               {title}
-            </div>
-          ) : null}
-          {scrollHint ? (
-            <div ref={hintRef} className="scroll-expand__hint">
-              {scrollHint}
             </div>
           ) : null}
         </div>

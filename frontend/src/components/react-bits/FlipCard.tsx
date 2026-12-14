@@ -307,11 +307,9 @@ export default function FlipCard({
   return (
     <div
       ref={rootRef}
-      role="button"
+      role="region"
       tabIndex={disabled ? -1 : 0}
-      aria-pressed={shown}
       aria-label={ariaLabel}
-      aria-disabled={disabled || undefined}
       className={`flip-card${fullWidth ? ' flip-card--fluid' : ''}${className ? ` ${className}` : ''}`}
       data-axis={axis}
       data-draggable={draggable && !disabled && !reduce ? '' : undefined}

@@ -76,7 +76,7 @@ export function FeatureTrioSection() {
         <div className="grid gap-6 md:grid-cols-3">
           {/* Card 1: Comparison Table */}
           <div className="flex flex-col space-y-4">
-            <div className="rounded-2xl border border-border bg-surface-subtle p-4 h-[196px] flex flex-col justify-center">
+            <div className="rounded-2xl border border-border bg-surface-subtle p-4 min-h-[196px] flex flex-col justify-center">
               <div className="grid grid-cols-12 pb-2.5 px-3 text-[11px] font-medium text-muted-foreground">
                 <span className="col-span-5" />
                 <span className="col-span-4 text-center">Speed</span>
@@ -119,16 +119,16 @@ export function FeatureTrioSection() {
               </p>
               <Link
                 href="/explore"
-                className="inline-flex items-center gap-1.5 pt-1 text-xs font-semibold text-foreground hover:text-accent transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md pt-1 text-xs font-semibold text-foreground hover:text-[#850E35] dark:hover:text-[#EE6983] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Learn more <ArrowRight className="h-3.5 w-3.5" />
+                Explore open slots <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
 
           {/* Card 2: Utilization / Savings Bar Chart */}
           <div className="flex flex-col space-y-4">
-            <div className="rounded-2xl border border-border bg-surface-subtle p-4 h-[196px] flex flex-col justify-between">
+            <div className="rounded-2xl border border-border bg-surface-subtle p-4 min-h-[196px] flex flex-col justify-between">
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground">On-Time Utilization</p>
                 <p className="mt-1 text-3xl font-semibold tracking-tight text-[#850E35] dark:text-[#EE6983]">
@@ -159,18 +159,18 @@ export function FeatureTrioSection() {
                 cancelled slots reopen immediately.
               </p>
               <Link
-                href="/provider"
-                className="inline-flex items-center gap-1.5 pt-1 text-xs font-semibold text-foreground hover:text-accent transition-colors"
+                href="/register?role=provider"
+                className="inline-flex items-center gap-1.5 rounded-md pt-1 text-xs font-semibold text-foreground hover:text-[#850E35] dark:hover:text-[#EE6983] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Learn more <ArrowRight className="h-3.5 w-3.5" />
+                List your business <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
 
           {/* Card 3: Developer / Slot Engine Code Snippet */}
           <div className="flex flex-col space-y-4">
-            <div className="rounded-2xl border border-border bg-surface-subtle p-4 h-[196px] flex items-center">
-              <pre className="w-full overflow-hidden font-mono text-[11.5px] leading-6 text-muted-foreground">
+            <div className="rounded-2xl border border-border bg-surface-subtle p-4 min-h-[196px] flex items-center">
+              <pre className="w-full overflow-x-auto font-mono text-[11px] leading-5 text-muted-foreground">
                 <code>
                   <span className="text-foreground/50">--- slot_engine {'{'}</span>
                   {'\n'}
@@ -207,9 +207,9 @@ export function FeatureTrioSection() {
               </p>
               <Link
                 href="/about"
-                className="inline-flex items-center gap-1.5 pt-1 text-xs font-semibold text-foreground hover:text-accent transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md pt-1 text-xs font-semibold text-foreground hover:text-[#850E35] dark:hover:text-[#EE6983] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Learn more <ArrowRight className="h-3.5 w-3.5" />
+                Read how QueueLess works <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>

@@ -38,6 +38,17 @@ export function errorHandler(
     return;
   }
 
+  const bodyParserErr = err as { type?: string; status?: number };
+  if (err instanceof SyntaxError && (bodyParserErr.status === 400 || bodyParserErr.type === 'entity.parse.failed')) {
+    sendError(res, 400, 'VALIDATION_ERROR', 'Malformed JSON request body.', requestId);
+    return;
+  }
+
+  if (bodyParserErr?.type === 'entity.too.large' || bodyParserErr?.status === 413) {
+    sendError(res, 413, 'VALIDATION_ERROR', 'Request payload exceeds maximum allowed size.', requestId);
+    return;
+  }
+
   if (process.env.NODE_ENV !== 'test') {
     console.error(`[QueueLess Error] requestId=${requestId}`, err);
   }

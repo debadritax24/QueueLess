@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useAuth } from '@/components/auth/auth-provider';
 import { RoleGuard } from '@/components/auth/role-guard';
 import { AdminNav } from '@/components/navigation/admin-nav';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/shared/state-panels';
@@ -21,6 +22,7 @@ import { formatDateTime } from '@/lib/utils';
 import type { ActivityReport, ReportStatus } from '@/types/api';
 
 export default function AdminReportsPage() {
+  const { loading: authLoading, profile } = useAuth();
   const [reports, setReports] = useState<ActivityReport[]>([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -29,26 +31,38 @@ export default function AdminReportsPage() {
   const [activeReport, setActiveReport] = useState<ActivityReport | null>(null);
   const [nextStatus, setNextStatus] = useState<ReportStatus>('under_review');
   const [adminNotes, setAdminNotes] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const loadReports = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({ limit: '50' });
-      if (statusFilter !== 'all') params.set('status', statusFilter);
-      const res = await apiRequest<ActivityReport[]>(`/admin/reports?${params.toString()}`, {
-        auth: true,
-      });
-      setReports(res.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to fetch reports');
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter]);
+  const loadReports = useCallback(
+    async (signal?: AbortSignal) => {
+      if (authLoading || profile?.role !== 'admin') {
+        if (!authLoading) setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams({ limit: '50' });
+        if (statusFilter !== 'all') params.set('status', statusFilter);
+        const res = await apiRequest<ActivityReport[]>(`/admin/reports?${params.toString()}`, {
+          auth: true,
+          signal,
+        });
+        if (!signal?.aborted) setReports(res.data);
+      } catch (err) {
+        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return;
+        setError(err instanceof Error ? err.message : 'Unable to fetch reports');
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [authLoading, profile?.role, statusFilter]
+  );
 
   useEffect(() => {
-    loadReports();
+    const controller = new AbortController();
+    loadReports(controller.signal);
+    return () => controller.abort();
   }, [loadReports]);
 
   const openTriage = (report: ActivityReport) => {
@@ -59,7 +73,8 @@ export default function AdminReportsPage() {
 
   const saveTriage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeReport) return;
+    if (!activeReport || saving) return;
+    setSaving(true);
     try {
       await apiRequest(`/admin/reports/${activeReport.id}`, {
         method: 'PATCH',
@@ -71,6 +86,8 @@ export default function AdminReportsPage() {
       await loadReports();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to update report');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -172,7 +189,9 @@ export default function AdminReportsPage() {
               <Button type="button" variant="outline" onClick={() => setActiveReport(null)}>
                 Cancel
               </Button>
-              <Button type="submit">Save Triage</Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? 'Saving...' : 'Save Triage'}
+              </Button>
             </div>
           </form>
         </DialogContent>

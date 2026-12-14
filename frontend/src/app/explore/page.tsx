@@ -3,13 +3,12 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import {
   ExpandableBookingList,
   type ExpandableBookingItem,
 } from '@/components/shared/expandable-booking-list';
-import ScrollExpand from '@/components/react-bits/ScrollExpand';
-import { EmptyState, LoadingCards } from '@/components/shared/state-panels';
+import { EmptyState, ErrorBanner, LoadingCards } from '@/components/shared/state-panels';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -23,9 +22,19 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MOCK_FEATURED_PROVIDERS } from '@/data/mock-providers';
-import { apiRequest } from '@/lib/api';
+import { ApiClientError, apiRequest } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
 import type { ServiceItem, ServiceProvider } from '@/types/api';
+
+const VALID_PROVIDER_CATEGORIES = new Set([
+  'clinic',
+  'salon',
+  'tutor',
+  'repair',
+  'consulting',
+  'fitness',
+  'other',
+]);
 
 function ExploreInner() {
   const searchParams = useSearchParams();
@@ -51,7 +60,7 @@ function ExploreInner() {
     const nextTabParam = searchParams.get('tab');
 
     setQ(nextQ);
-    setCategory(nextCat);
+    setCategory(VALID_PROVIDER_CATEGORIES.has(nextCat) ? nextCat : 'all');
     setCity(nextCity);
     setSort(nextSort);
     if (
@@ -59,7 +68,7 @@ function ExploreInner() {
       ['price_asc', 'price_desc', 'duration_asc'].includes(nextSort)
     ) {
       setTab('services');
-    } else if (nextTabParam === 'providers') {
+    } else {
       setTab('providers');
     }
   }, [searchParams]);
@@ -67,111 +76,154 @@ function ExploreInner() {
   const [providers, setProviders] = useState<ServiceProvider[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [usingOfflineCatalog, setUsingOfflineCatalog] = useState(false);
+  const [filterError, setFilterError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const pParams = new URLSearchParams();
-      if (q.trim()) pParams.set('q', q.trim());
-      if (category !== 'all') pParams.set('category', category);
-      if (city.trim()) pParams.set('city', city.trim());
-
-      const sParams = new URLSearchParams();
-      if (q.trim()) sParams.set('q', q.trim());
-      if (category !== 'all') sParams.set('category', category);
-      if (city.trim()) sParams.set('city', city.trim());
-      if (maxDuration) sParams.set('maxDuration', maxDuration);
-      if (sort !== 'default') sParams.set('sort', sort);
-
-      const [provRes, svcRes] = await Promise.all([
-        apiRequest<ServiceProvider[]>(`/providers?${pParams.toString()}`),
-        apiRequest<ServiceItem[]>(`/services?${sParams.toString()}`),
-      ]);
-      setProviders(provRes.data);
-      setServices(svcRes.data);
-      setUsingOfflineCatalog(false);
-    } catch {
-      const qLower = q.trim().toLowerCase();
-      const cityLower = city.trim().toLowerCase();
-
-      const filteredMocks = MOCK_FEATURED_PROVIDERS.filter((m) => {
-        const matchesCategory = category === 'all' || m.category === category;
-        const matchesCity = !cityLower || m.city.toLowerCase().includes(cityLower);
-        const matchesQuery =
-          !qLower ||
-          m.business_name.toLowerCase().includes(qLower) ||
-          m.description.toLowerCase().includes(qLower) ||
-          m.category_label.toLowerCase().includes(qLower) ||
-          m.services.some((s) => s.name.toLowerCase().includes(qLower));
-        return matchesCategory && matchesCity && matchesQuery;
-      });
-
-      const mappedProviders: ServiceProvider[] = filteredMocks.map((m) => ({
-        id: m.id,
-        user_id: m.id,
-        business_name: m.business_name,
-        slug: m.slug,
-        category: m.category,
-        description: m.description,
-        address: null,
-        city: m.city,
-        phone: null,
-        timezone: 'Asia/Kolkata',
-        approval_status: 'approved',
-        auto_confirm_bookings: false,
-        status_reason: null,
-        active_service_count: m.services.length,
-        min_price_cents: m.starting_price_cents,
-      }));
-
-      let mappedServices: ServiceItem[] = filteredMocks.flatMap((m) =>
-        m.services.map((s) => ({
-          id: s.id,
-          provider_id: m.id,
-          name: s.name,
-          description: s.description,
-          category: m.category_label,
-          duration_minutes: s.duration_minutes,
-          buffer_minutes: 0,
-          price_cents: s.price_cents,
-          currency: m.currency,
-          is_active: true,
-          provider: {
-            id: m.id,
-            business_name: m.business_name,
-            slug: m.slug,
-            category: m.category,
-            city: m.city,
-            timezone: 'Asia/Kolkata',
-          },
-        }))
-      );
-
-      if (maxDuration) {
-        mappedServices = mappedServices.filter((s) => s.duration_minutes <= Number(maxDuration));
-      }
-      if (sort === 'price_asc') mappedServices.sort((a, b) => a.price_cents - b.price_cents);
-      if (sort === 'price_desc') mappedServices.sort((a, b) => b.price_cents - a.price_cents);
-      if (sort === 'duration_asc')
-        mappedServices.sort((a, b) => a.duration_minutes - b.duration_minutes);
-
-      setProviders(mappedProviders);
-      setServices(mappedServices);
-      setUsingOfflineCatalog(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [q, category, city, maxDuration, sort]);
+  const [debouncedFilters, setDebouncedFilters] = useState({ q, city, maxDuration });
 
   useEffect(() => {
-    loadData();
+    const timer = setTimeout(() => {
+      setDebouncedFilters({ q, city, maxDuration });
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [q, city, maxDuration]);
+
+  const loadData = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setFilterError(null);
+
+      const { q: dq, city: dCity, maxDuration: dMaxDuration } = debouncedFilters;
+      const parsedDuration = dMaxDuration ? Number(dMaxDuration) : undefined;
+      const validDuration =
+        parsedDuration !== undefined &&
+        Number.isInteger(parsedDuration) &&
+        parsedDuration >= 5 &&
+        parsedDuration <= 480
+          ? parsedDuration
+          : undefined;
+
+      try {
+        const pParams = new URLSearchParams();
+        if (dq.trim()) pParams.set('q', dq.trim());
+        if (category !== 'all' && VALID_PROVIDER_CATEGORIES.has(category)) {
+          pParams.set('category', category);
+        }
+        if (dCity.trim()) pParams.set('city', dCity.trim());
+
+        const sParams = new URLSearchParams();
+        if (dq.trim()) sParams.set('q', dq.trim());
+        if (category !== 'all' && VALID_PROVIDER_CATEGORIES.has(category)) {
+          sParams.set('category', category);
+        }
+        if (dCity.trim()) sParams.set('city', dCity.trim());
+        if (validDuration !== undefined) sParams.set('maxDuration', String(validDuration));
+        if (sort !== 'default') sParams.set('sort', sort);
+
+        const [provRes, svcRes] = await Promise.all([
+          apiRequest<ServiceProvider[]>(`/providers?${pParams.toString()}`, { signal }),
+          apiRequest<ServiceItem[]>(`/services?${sParams.toString()}`, { signal }),
+        ]);
+        if (signal?.aborted) return;
+        setProviders(provRes.data);
+        setServices(svcRes.data);
+        setUsingOfflineCatalog(false);
+      } catch (err) {
+        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+          return;
+        }
+        if (err instanceof ApiClientError && err.status < 500) {
+          setFilterError(err.message);
+          setUsingOfflineCatalog(false);
+          return;
+        }
+
+        const qLower = dq.trim().toLowerCase();
+        const cityLower = dCity.trim().toLowerCase();
+
+        const filteredMocks = MOCK_FEATURED_PROVIDERS.filter((m) => {
+          const matchesCategory = category === 'all' || m.category === category;
+          const matchesCity = !cityLower || m.city.toLowerCase().includes(cityLower);
+          const matchesQuery =
+            !qLower ||
+            m.business_name.toLowerCase().includes(qLower) ||
+            m.description.toLowerCase().includes(qLower) ||
+            m.category_label.toLowerCase().includes(qLower) ||
+            m.services.some((s) => s.name.toLowerCase().includes(qLower));
+          return matchesCategory && matchesCity && matchesQuery;
+        });
+
+        const mappedProviders: ServiceProvider[] = filteredMocks.map((m) => ({
+          id: m.id,
+          user_id: m.id,
+          business_name: m.business_name,
+          slug: m.slug,
+          category: m.category,
+          description: m.description,
+          address: null,
+          city: m.city,
+          phone: null,
+          timezone: 'Asia/Kolkata',
+          approval_status: 'approved',
+          auto_confirm_bookings: false,
+          status_reason: null,
+          active_service_count: m.services.length,
+          min_price_cents: m.starting_price_cents,
+        }));
+
+        let mappedServices: ServiceItem[] = filteredMocks.flatMap((m) =>
+          m.services.map((s) => ({
+            id: s.id,
+            provider_id: m.id,
+            name: s.name,
+            description: s.description,
+            category: m.category_label,
+            duration_minutes: s.duration_minutes,
+            buffer_minutes: 0,
+            price_cents: s.price_cents,
+            currency: m.currency,
+            is_active: true,
+            provider: {
+              id: m.id,
+              business_name: m.business_name,
+              slug: m.slug,
+              category: m.category,
+              city: m.city,
+              timezone: 'Asia/Kolkata',
+            },
+          }))
+        );
+
+        if (validDuration !== undefined) {
+          mappedServices = mappedServices.filter((s) => s.duration_minutes <= validDuration);
+        }
+        if (sort === 'price_asc') mappedServices.sort((a, b) => a.price_cents - b.price_cents);
+        if (sort === 'price_desc') mappedServices.sort((a, b) => b.price_cents - a.price_cents);
+        if (sort === 'duration_asc')
+          mappedServices.sort((a, b) => a.duration_minutes - b.duration_minutes);
+
+        setProviders(mappedProviders);
+        setServices(mappedServices);
+        setUsingOfflineCatalog(true);
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [debouncedFilters, category, sort]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadData(controller.signal);
+    return () => controller.abort();
   }, [loadData]);
 
   const providerCards = useMemo<ExpandableBookingItem[]>(
     () =>
       providers.map((p) => {
-        const mockMatch = MOCK_FEATURED_PROVIDERS.find((m) => m.id === p.id || m.slug === p.slug);
+        const isMock = p.id.startsWith('mock-');
+        const mockMatch = isMock
+          ? MOCK_FEATURED_PROVIDERS.find((m) => m.id === p.id || m.slug === p.slug)
+          : undefined;
         const initials =
           mockMatch?.initials ??
           (p.business_name
@@ -191,7 +243,7 @@ function ExploreInner() {
             p.description || 'Verified local business accepting conflict-free online bookings.',
           priceLabel:
             p.min_price_cents !== null && p.min_price_cents !== undefined
-              ? `From ${formatCurrency(p.min_price_cents)}`
+              ? `From ${formatCurrency(p.min_price_cents, 'INR')}`
               : 'View pricing',
           cityLabel: p.city || 'India',
           timezoneLabel: p.timezone,
@@ -214,9 +266,12 @@ function ExploreInner() {
   const serviceCards = useMemo<ExpandableBookingItem[]>(
     () =>
       services.map((s) => {
-        const mockMatch = MOCK_FEATURED_PROVIDERS.find(
-          (m) => m.id === s.provider_id || m.slug === s.provider?.slug
-        );
+        const isMock = s.id.startsWith('mock-') || s.provider_id.startsWith('mock-');
+        const mockMatch = isMock
+          ? MOCK_FEATURED_PROVIDERS.find(
+              (m) => m.id === s.provider_id || m.slug === s.provider?.slug
+            )
+          : undefined;
         const initials =
           mockMatch?.initials ??
           ((s.provider?.business_name ?? s.name)
@@ -326,19 +381,21 @@ function ExploreInner() {
             <TabsTrigger value="services">Services ({services.length})</TabsTrigger>
           </TabsList>
 
-          {tab === 'services' && (
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Max duration (min):</span>
-              <Input
-                type="number"
-                value={maxDuration}
-                onChange={(e) => setMaxDuration(e.target.value)}
-                placeholder="e.g. 60"
-                className="h-8 w-24"
-              />
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">Max duration (min):</span>
+            <Input
+              type="number"
+              min={5}
+              max={480}
+              value={maxDuration}
+              onChange={(e) => setMaxDuration(e.target.value)}
+              placeholder="e.g. 60"
+              className="h-8 w-24"
+            />
+          </div>
         </div>
+
+        {filterError && <ErrorBanner message={filterError} />}
 
         <TabsContent value="providers">
           {loading ? (
@@ -379,34 +436,27 @@ function ExploreInner() {
         </TabsContent>
       </Tabs>
 
-      {/* Compact container-mode ScrollExpand for business onboarding */}
-      <div className="h-[320px] overflow-hidden rounded-3xl border border-border bg-[#1C050D] shadow-calm">
-        <ScrollExpand
-          src="/images/queueless-about-stage.svg"
-          alt="QueueLess provider calendar stage"
-          title="Own a local studio in India?"
-          scrollHint="Scroll inside frame"
-          startWidth={62}
-          startHeight={72}
-          startRadius={18}
-          endRadius={0}
-          mediaZoom={1.25}
-          scrollDistance={0.9}
-          holdDistance={0.25}
-          overlayScrim={0.55}
-        >
-          <div className="max-w-lg space-y-3 text-white">
+      {/* Provider Onboarding CTA Banner */}
+      <div className="relative overflow-hidden rounded-3xl border border-border bg-[#1C050D] p-8 text-white shadow-calm hero-aurora-bg sm:p-10">
+        <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-lg space-y-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FFC4C4]">
+              For Local Businesses
+            </p>
             <h2 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl">
-              List your services on QueueLess.
+              Own a local studio or clinic in India?
             </h2>
             <p className="text-xs text-zinc-200 sm:text-sm">
-              Accept online bookings without losing control of your IST working hours.
+              List your services on QueueLess and accept online bookings without losing control of your working hours.
             </p>
-            <Button variant="mint" asChild>
-              <Link href="/register?role=provider">Join as a provider</Link>
-            </Button>
           </div>
-        </ScrollExpand>
+          <Button variant="mint" asChild className="self-start sm:self-auto shrink-0">
+            <Link href="/register?role=provider">
+              Join as a provider
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-provider';
+import { getDefaultDashboardPath } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 
 const PLANS = [
@@ -43,7 +44,9 @@ const PLANS = [
 ] as const;
 
 export function PricingSection() {
-  const { openSignInModal } = useAuth();
+  const { profile, loading } = useAuth();
+  const dashboardHref = getDefaultDashboardPath(profile?.role);
+
   return (
     <section
       id="pricing"
@@ -101,22 +104,21 @@ export function PricingSection() {
                 </p>
 
                 {plan.name === 'Personal' ? (
-                  <button
-                    type="button"
-                    onClick={() => openSignInModal()}
+                  <Link
+                    href={!loading && profile ? dashboardHref : plan.href}
                     className={cn(
-                      'inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all',
+                      'inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       'border border-border bg-surface-subtle text-foreground hover:bg-secondary'
                     )}
                   >
-                    <span>{plan.cta}</span>
+                    <span>{!loading && profile ? 'Go to Dashboard' : plan.cta}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                  </Link>
                 ) : (
                   <Link
                     href={plan.href}
                     className={cn(
-                      'inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all',
+                      'inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       plan.highlighted
                         ? 'bg-primary text-primary-foreground hover:opacity-90'
                         : 'border border-border bg-surface-subtle text-foreground hover:bg-secondary'

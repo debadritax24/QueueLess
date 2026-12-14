@@ -35,6 +35,16 @@ function slugifyBusinessName(name: string, userId: string): string {
   return `${base || 'provider'}-${suffix}`;
 }
 
+const PROVIDER_CATEGORY_ENUMS = new Set([
+  'clinic',
+  'salon',
+  'tutor',
+  'repair',
+  'consulting',
+  'fitness',
+  'other',
+]);
+
 function sanitizePostgrestSearchTerm(raw: string): string {
   return raw.replace(/[%_,()\\]/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -67,23 +77,6 @@ export class SupabaseDataStore implements DataStore {
     return { id: data.user.id, email: data.user.email ?? '' };
   }
 
-  private async findAuthUserByUsername(usernameNorm: string): Promise<{ email?: string } | null> {
-    let page = 1;
-    const perPage = 200;
-    while (page <= 20) {
-      const { data, error } = await this.db().auth.admin.listUsers({ page, perPage });
-      if (error) throw mapDatabaseError(error);
-      const users = data?.users ?? [];
-      const match = users.find(
-        (u) => String(u.user_metadata?.username ?? '').toLowerCase() === usernameNorm
-      );
-      if (match) return { email: match.email ?? undefined };
-      if (users.length < perPage) break;
-      page += 1;
-    }
-    return null;
-  }
-
   async resolveEmailByIdentifier(identifier: string): Promise<string | null> {
     const normalized = identifier.trim().toLowerCase();
     if (!normalized || normalized.includes('@')) return null;
@@ -94,17 +87,11 @@ export class SupabaseDataStore implements DataStore {
       .ilike('username', normalized)
       .maybeSingle();
 
-    if (!error) {
-      return (data?.email as string | undefined) ?? null;
+    if (error) {
+      throw mapDatabaseError(error);
     }
 
-    // Fallback if migration 005 (profiles.username) has not been applied yet
-    if (error.code === '42703') {
-      const match = await this.findAuthUserByUsername(normalized);
-      return match?.email ?? null;
-    }
-
-    throw mapDatabaseError(error);
+    return (data?.email as string | undefined) ?? null;
   }
 
   async checkRegistrationAvailability(params: {
@@ -132,14 +119,8 @@ export class SupabaseDataStore implements DataStore {
         .select('id')
         .ilike('username', usernameNorm)
         .maybeSingle();
-      if (!error) {
-        usernameAvailable = !data;
-      } else if (error.code === '42703') {
-        const match = await this.findAuthUserByUsername(usernameNorm);
-        usernameAvailable = !match;
-      } else {
-        throw mapDatabaseError(error);
-      }
+      if (error) throw mapDatabaseError(error);
+      usernameAvailable = !data;
     }
 
     return { emailAvailable, usernameAvailable };
@@ -347,7 +328,14 @@ export class SupabaseDataStore implements DataStore {
       .eq('provider.owner.is_active', true);
 
     if (filters.category) {
-      query = query.ilike('category', `%${sanitizePostgrestSearchTerm(filters.category)}%`);
+      const catTerm = sanitizePostgrestSearchTerm(filters.category);
+      if (catTerm) {
+        if (PROVIDER_CATEGORY_ENUMS.has(catTerm.toLowerCase())) {
+          query = query.eq('provider.category', catTerm.toLowerCase());
+        } else {
+          query = query.ilike('category', `%${catTerm}%`);
+        }
+      }
     }
     if (filters.city) {
       query = query.ilike('provider.city', `%${sanitizePostgrestSearchTerm(filters.city)}%`);
@@ -504,19 +492,10 @@ export class SupabaseDataStore implements DataStore {
       is_available: boolean;
     }>
   ): Promise<AvailabilityWindow[]> {
-    const { error: delErr } = await this.db()
-      .from('provider_availability')
-      .delete()
-      .eq('provider_id', providerId);
-    if (delErr) throw mapDatabaseError(delErr);
-
-    if (windows.length === 0) return [];
-
-    const rows = windows.map((w) => ({ provider_id: providerId, ...w }));
-    const { data, error } = await this.db()
-      .from('provider_availability')
-      .insert(rows)
-      .select('*');
+    const { data, error } = await this.db().rpc('replace_provider_availability_atomic', {
+      p_provider_id: providerId,
+      p_windows: windows,
+    });
     if (error) throw mapDatabaseError(error);
     return (data ?? []) as AvailabilityWindow[];
   }
@@ -714,12 +693,12 @@ export class SupabaseDataStore implements DataStore {
 
     if (filters.scope === 'upcoming') {
       query = query
-        .gte('start_at', nowIso)
         .in('status', ['pending', 'confirmed', 'in_progress'])
+        .or(`end_at.gt.${nowIso},status.eq.in_progress`)
         .order('start_at', { ascending: true });
     } else if (filters.scope === 'past') {
       query = query
-        .or(`start_at.lt.${nowIso},status.in.(completed,cancelled,rejected,no_show)`)
+        .or(`and(end_at.lte.${nowIso},status.neq.in_progress),status.in.(completed,cancelled,rejected,no_show)`)
         .order('start_at', { ascending: false });
     } else {
       query = query.order('start_at', { ascending: false });
@@ -763,9 +742,10 @@ export class SupabaseDataStore implements DataStore {
     if (filters.view === 'incoming') {
       query = query.eq('status', 'pending').order('start_at', { ascending: true });
     } else if (filters.view === 'upcoming') {
+      const nowIso = new Date().toISOString();
       query = query
         .in('status', ['pending', 'confirmed', 'in_progress'])
-        .gte('start_at', new Date().toISOString())
+        .or(`end_at.gt.${nowIso},status.eq.in_progress`)
         .order('start_at', { ascending: true });
     } else if (filters.view === 'history') {
       query = query
@@ -790,7 +770,9 @@ export class SupabaseDataStore implements DataStore {
     cancelled_30d_count: number;
     estimated_revenue_30d_cents: number;
   }> {
-    const todayLocal = DateTime.now().setZone(timezone).toFormat('yyyy-MM-dd');
+    const safeZone = DateTime.now().setZone(timezone).isValid ? timezone : 'UTC';
+    const todayLocal = DateTime.now().setZone(safeZone).toFormat('yyyy-MM-dd');
+    const nowMs = Date.now();
     const thirtyDaysAgoMs = DateTime.now().minus({ days: 30 }).toMillis();
 
     const { data, error } = await this.db()
@@ -817,7 +799,8 @@ export class SupabaseDataStore implements DataStore {
       if (r.appointment_date === todayLocal && ['confirmed', 'in_progress'].includes(r.status)) {
         today_confirmed_count++;
       }
-      if (new Date(r.start_at).getTime() >= thirtyDaysAgoMs) {
+      const startMs = new Date(r.start_at).getTime();
+      if (startMs >= thirtyDaysAgoMs && startMs <= nowMs) {
         if (r.status === 'completed') {
           completed_30d_count++;
           estimated_revenue_30d_cents += r.price_cents_snapshot;
@@ -847,6 +830,24 @@ export class SupabaseDataStore implements DataStore {
       description: string;
     }
   ): Promise<ActivityReport> {
+    if (payload.target_type === 'appointment' && payload.target_appointment_id) {
+      const appt = await this.getAppointmentWithDetails(payload.target_appointment_id);
+      if (!appt) {
+        throw new AppError(404, 'NOT_FOUND', 'Target appointment not found.');
+      }
+      const prov = await this.getProviderById(appt.appointment.provider_id);
+      const isParticipant =
+        appt.appointment.customer_id === reporterId ||
+        prov?.user_id === reporterId;
+      if (!isParticipant) {
+        throw new AppError(
+          403,
+          'FORBIDDEN_RESOURCE',
+          'You may only report appointments you participated in.'
+        );
+      }
+    }
+
     const { data, error } = await this.db()
       .from('activity_reports')
       .insert({ reporter_id: reporterId, ...payload })

@@ -58,7 +58,10 @@ export function HeroSection() {
         {/* Top LiquidGlass Refractive Pill Badge */}
         <div className="mb-7 flex justify-center">
           <motion.div {...interaction} className="inline-flex rounded-full">
-            <Link href="/explore" className="rounded-full">
+            <Link
+              href="/explore"
+              className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
+            >
               <LiquidGlass
                 surface="dark"
                 tint={0.12}
@@ -138,7 +141,10 @@ export function HeroSection() {
           </motion.div>
 
           <motion.div {...interaction}>
-            <Link href="/explore" className="inline-block rounded-full">
+            <Link
+              href="/explore"
+              className="inline-block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
+            >
               <LiquidGlass
                 surface="dark"
                 tint={0.16}
@@ -156,7 +162,7 @@ export function HeroSection() {
           <motion.div {...interaction}>
             <Link
               href="/register?role=provider"
-              className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs sm:text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-white/20"
+              className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs sm:text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF5E4]"
             >
               List your business
             </Link>

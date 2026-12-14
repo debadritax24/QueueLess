@@ -34,11 +34,12 @@ export default function ProviderServicesPage() {
   const [name, setName] = useState('');
   const [category, setCategory] = useState('General');
   const [description, setDescription] = useState('');
-  const [duration, setDuration] = useState(30);
-  const [buffer, setBuffer] = useState(0);
+  const [durationStr, setDurationStr] = useState('30');
+  const [bufferStr, setBufferStr] = useState('0');
   const [priceDollars, setPriceDollars] = useState('499.00');
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const loadServices = useCallback(async () => {
     if (!provider) {
@@ -65,8 +66,8 @@ export default function ProviderServicesPage() {
     setName('');
     setCategory('General');
     setDescription('');
-    setDuration(30);
-    setBuffer(0);
+    setDurationStr('30');
+    setBufferStr('0');
     setPriceDollars('499.00');
     setIsActive(true);
     setDialogOpen(true);
@@ -77,8 +78,8 @@ export default function ProviderServicesPage() {
     setName(svc.name);
     setCategory(svc.category);
     setDescription(svc.description ?? '');
-    setDuration(svc.duration_minutes);
-    setBuffer(svc.buffer_minutes);
+    setDurationStr(String(svc.duration_minutes));
+    setBufferStr(String(svc.buffer_minutes));
     setPriceDollars((svc.price_cents / 100).toFixed(2));
     setIsActive(svc.is_active);
     setDialogOpen(true);
@@ -89,8 +90,8 @@ export default function ProviderServicesPage() {
     const trimmedName = name.trim();
     const trimmedCat = category.trim();
     const parsedPrice = Number(priceDollars);
-    const parsedDuration = Number(duration);
-    const parsedBuffer = Number(buffer);
+    const parsedDuration = Number(durationStr);
+    const parsedBuffer = Number(bufferStr);
     if (trimmedName.length < 2) {
       toast.error('Service name must be at least 2 characters.');
       return;
@@ -148,12 +149,15 @@ export default function ProviderServicesPage() {
     if (typeof window !== 'undefined' && !window.confirm(`Delete "${svc.name}"?`)) {
       return;
     }
+    setDeletingId(svc.id);
     try {
       await apiRequest(`/provider/services/${svc.id}`, { method: 'DELETE', auth: true });
       toast.success('Service deleted.');
       await loadServices();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Delete failed');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -167,7 +171,7 @@ export default function ProviderServicesPage() {
               Configure appointment duration, cleanup buffer, pricing, and availability.
             </p>
           </div>
-          <Button onClick={openCreate}>
+          <Button onClick={openCreate} disabled={!provider || provider.approval_status === 'rejected'}>
             <Plus className="h-4 w-4" /> Add Service
           </Button>
         </div>
@@ -223,6 +227,7 @@ export default function ProviderServicesPage() {
                     <Button
                       variant="ghost"
                       size="sm"
+                      disabled={deletingId === svc.id}
                       aria-label={`Delete ${svc.name}`}
                       onClick={() => handleDelete(svc)}
                     >
@@ -271,8 +276,8 @@ export default function ProviderServicesPage() {
                   min={5}
                   max={480}
                   required
-                  value={duration}
-                  onChange={(e) => setDuration(Number(e.target.value))}
+                  value={durationStr}
+                  onChange={(e) => setDurationStr(e.target.value)}
                 />
               </div>
               <div className="space-y-1.5">
@@ -282,8 +287,8 @@ export default function ProviderServicesPage() {
                   min={0}
                   max={120}
                   required
-                  value={buffer}
-                  onChange={(e) => setBuffer(Number(e.target.value))}
+                  value={bufferStr}
+                  onChange={(e) => setBufferStr(e.target.value)}
                 />
               </div>
             </div>

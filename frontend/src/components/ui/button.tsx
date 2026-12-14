@@ -17,7 +17,7 @@ const buttonVariants = cva(
           'bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border',
         sage: 'border border-[#FFC4C4] bg-[#FFF5E4] text-[#850E35] hover:bg-[#FFC4C4]/45 dark:border-[#850E35]/70 dark:bg-[#850E35]/25 dark:text-[#FFC4C4] dark:hover:bg-[#850E35]/40',
         ghost: 'text-muted-foreground hover:bg-secondary hover:text-foreground',
-        link: 'text-accent underline-offset-4 hover:underline',
+        link: 'text-[#850E35] dark:text-[#EE6983] underline-offset-4 hover:underline',
       },
       size: {
         default: 'h-10 px-5 py-2',

@@ -28,6 +28,15 @@ import {
 } from './dataStore';
 
 const BLOCKING_STATUSES = new Set<AppointmentStatus>(['pending', 'confirmed', 'in_progress']);
+const PROVIDER_CATEGORY_ENUMS = new Set([
+  'clinic',
+  'salon',
+  'tutor',
+  'repair',
+  'consulting',
+  'fitness',
+  'other',
+]);
 
 /**
  * Deterministic in-memory DataStore implementing the exact same invariants,
@@ -307,7 +316,11 @@ export class InMemoryDataStore implements DataStore {
     }
     if (filters.category) {
       const c = filters.category.toLowerCase();
-      list = list.filter((s) => s.category.toLowerCase().includes(c));
+      if (PROVIDER_CATEGORY_ENUMS.has(c)) {
+        list = list.filter((s) => s.provider.category === c);
+      } else {
+        list = list.filter((s) => s.category.toLowerCase().includes(c));
+      }
     }
     if (filters.city) {
       const c = filters.city.toLowerCase();
@@ -762,6 +775,12 @@ export class InMemoryDataStore implements DataStore {
       if (params.actorRole === 'provider' && provider?.user_id !== params.actorId) {
         throw new AppError(403, 'FORBIDDEN_RESOURCE', 'Providers can only manage their own appointments.');
       }
+      if (
+        params.actorRole === 'provider' &&
+        (provider?.approval_status !== 'approved' || this.profiles.get(params.actorId)?.is_active === false)
+      ) {
+        throw new AppError(403, 'PROVIDER_UNAVAILABLE', 'Provider must be approved and active.');
+      }
 
       const check = validateStatusTransition({
         role: params.actorRole,
@@ -876,11 +895,19 @@ export class InMemoryDataStore implements DataStore {
     }
     if (filters.scope === 'upcoming') {
       list = list
-        .filter((a) => new Date(a.start_at).getTime() >= nowMs && BLOCKING_STATUSES.has(a.status))
+        .filter(
+          (a) =>
+            BLOCKING_STATUSES.has(a.status) &&
+            (new Date(a.end_at).getTime() > nowMs || a.status === 'in_progress')
+        )
         .sort((a, b) => a.start_at.localeCompare(b.start_at));
     } else if (filters.scope === 'past') {
       list = list
-        .filter((a) => new Date(a.start_at).getTime() < nowMs || !BLOCKING_STATUSES.has(a.status))
+        .filter(
+          (a) =>
+            !BLOCKING_STATUSES.has(a.status) ||
+            (new Date(a.end_at).getTime() <= nowMs && a.status !== 'in_progress')
+        )
         .sort((a, b) => b.start_at.localeCompare(a.start_at));
     } else {
       list.sort((a, b) => b.start_at.localeCompare(a.start_at));
@@ -914,8 +941,13 @@ export class InMemoryDataStore implements DataStore {
     if (filters.view === 'incoming') {
       list = list.filter((a) => a.status === 'pending').sort((a, b) => a.start_at.localeCompare(b.start_at));
     } else if (filters.view === 'upcoming') {
+      const nowMs = Date.now();
       list = list
-        .filter((a) => BLOCKING_STATUSES.has(a.status) && new Date(a.start_at).getTime() >= Date.now())
+        .filter(
+          (a) =>
+            BLOCKING_STATUSES.has(a.status) &&
+            (new Date(a.end_at).getTime() > nowMs || a.status === 'in_progress')
+        )
         .sort((a, b) => a.start_at.localeCompare(b.start_at));
     } else if (filters.view === 'history') {
       list = list
@@ -934,8 +966,10 @@ export class InMemoryDataStore implements DataStore {
   }
 
   async getProviderAnalytics(providerId: string, timezone: string) {
-    const todayLocal = DateTime.now().setZone(timezone).toFormat('yyyy-MM-dd');
-    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const safeZone = DateTime.now().setZone(timezone).isValid ? timezone : 'UTC';
+    const todayLocal = DateTime.now().setZone(safeZone).toFormat('yyyy-MM-dd');
+    const nowMs = Date.now();
+    const cutoff = nowMs - 30 * 24 * 60 * 60 * 1000;
     const rows = Array.from(this.appointments.values()).filter((a) => a.provider_id === providerId);
 
     let pending_count = 0;
@@ -949,7 +983,8 @@ export class InMemoryDataStore implements DataStore {
       if (r.appointment_date === todayLocal && ['confirmed', 'in_progress'].includes(r.status)) {
         today_confirmed_count++;
       }
-      if (new Date(r.start_at).getTime() >= cutoff) {
+      const startMs = new Date(r.start_at).getTime();
+      if (startMs >= cutoff && startMs <= nowMs) {
         if (r.status === 'completed') {
           completed_30d_count++;
           estimated_revenue_30d_cents += r.price_cents_snapshot;
@@ -979,6 +1014,21 @@ export class InMemoryDataStore implements DataStore {
       description: string;
     }
   ): Promise<ActivityReport> {
+    if (data.target_type === 'appointment' && data.target_appointment_id) {
+      const appt = this.appointments.get(data.target_appointment_id);
+      if (!appt) {
+        throw new AppError(404, 'NOT_FOUND', 'Target appointment not found.');
+      }
+      const prov = this.providers.get(appt.provider_id);
+      if (appt.customer_id !== reporterId && prov?.user_id !== reporterId) {
+        throw new AppError(
+          403,
+          'FORBIDDEN_RESOURCE',
+          'You may only report appointments you participated in.'
+        );
+      }
+    }
+
     const now = new Date().toISOString();
     const report: ActivityReport = {
       id: crypto.randomUUID(),

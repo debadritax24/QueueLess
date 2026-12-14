@@ -13,6 +13,7 @@ import { createHealthRouter } from './routes/health.routes';
 import { createProviderRouter } from './routes/provider.routes';
 import { createPublicRouter } from './routes/public.routes';
 import { createReportsRouter } from './routes/reports.routes';
+import { AppError } from './utils/errors';
 import { sendError } from './utils/response';
 
 export interface CreateAppOptions {
@@ -24,7 +25,7 @@ export interface CreateAppOptions {
 export function createApp({ env, store, disableRateLimit = false }: CreateAppOptions): Express {
   const app = express();
 
-  app.set('trust proxy', 1);
+  app.set('trust proxy', 2);
   app.use(helmet());
 
   const vercelOrigins = [
@@ -65,7 +66,7 @@ export function createApp({ env, store, disableRateLimit = false }: CreateAppOpt
         return;
       }
 
-      callback(new Error(`Origin ${origin} not allowed by CORS`));
+      callback(new AppError(403, 'FORBIDDEN_ROLE', `Origin ${origin} not allowed by CORS`));
     })
   );
 
@@ -80,6 +81,12 @@ export function createApp({ env, store, disableRateLimit = false }: CreateAppOpt
         max: 120,
         standardHeaders: true,
         legacyHeaders: false,
+        validate: false,
+        keyGenerator: (req) =>
+          req.headers['x-vercel-forwarded-for']?.toString().split(',')[0]?.trim() ||
+          req.headers['x-real-ip']?.toString().trim() ||
+          req.ip ||
+          'unknown',
         handler: (req, res) => {
           sendError(
             res,

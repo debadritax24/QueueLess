@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 import { createAuthMiddleware } from '../middleware/auth';
-import { validateParams, validateQuery } from '../middleware/validate';
+import { validateBody, validateParams, validateQuery } from '../middleware/validate';
 import { DataStore } from '../repositories/dataStore';
 import { AppError } from '../utils/errors';
 import { sendSuccess } from '../utils/response';
@@ -37,6 +37,13 @@ const slotsQuerySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
 });
 
+const contactSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(200),
+  subject: z.string().trim().min(3).max(200),
+  message: z.string().trim().min(10).max(2000),
+});
+
 export function createPublicRouter(store: DataStore): Router {
   const router = Router();
   const { optionalAuthenticate } = createAuthMiddleware(store);
@@ -45,7 +52,10 @@ export function createPublicRouter(store: DataStore): Router {
     try {
       const q = req.query as unknown as z.infer<typeof providersQuerySchema>;
       const result = await store.listApprovedProviders(q);
-      sendSuccess(res, result.items, 200, {
+      const safeItems = result.items.map(
+        ({ user_id: _u, reviewed_by: _rb, reviewed_at: _ra, status_reason: _sr, ...pub }) => pub
+      );
+      sendSuccess(res, safeItems, 200, {
         page: q.page,
         limit: q.limit,
         total: result.total,
@@ -78,7 +88,25 @@ export function createPublicRouter(store: DataStore): Router {
         store.listProviderAvailability(provider.id, true),
       ]);
 
-      sendSuccess(res, { provider, services, availability });
+      const safeProvider = isOwnerOrAdmin
+        ? provider
+        : {
+            id: provider.id,
+            business_name: provider.business_name,
+            slug: provider.slug,
+            category: provider.category,
+            description: provider.description,
+            address: provider.address,
+            city: provider.city,
+            phone: provider.phone,
+            timezone: provider.timezone,
+            approval_status: provider.approval_status,
+            auto_confirm_bookings: provider.auto_confirm_bookings,
+            created_at: provider.created_at,
+            updated_at: provider.updated_at,
+          };
+
+      sendSuccess(res, { provider: safeProvider, services, availability });
     } catch (err) {
       next(err);
     }
@@ -114,7 +142,11 @@ export function createPublicRouter(store: DataStore): Router {
         }
 
         const rangeStartIso = dayLocal.startOf('day').toUTC().toISO()!;
-        const rangeEndIso = dayLocal.endOf('day').toUTC().toISO()!;
+        const rangeEndIso = dayLocal
+          .endOf('day')
+          .plus({ minutes: service.buffer_minutes })
+          .toUTC()
+          .toISO()!;
 
         const [weeklyWindows, exception, existingAppointments] = await Promise.all([
           store.listProviderAvailability(providerId, true),
@@ -159,6 +191,22 @@ export function createPublicRouter(store: DataStore): Router {
     } catch (err) {
       next(err);
     }
+  });
+
+  router.post('/contact', validateBody(contactSchema), async (req, res) => {
+    const body = req.body as z.infer<typeof contactSchema>;
+    if (process.env.NODE_ENV !== 'test') {
+      console.info(`[QueueLess Contact] Inquiry from ${body.email}: ${body.subject}`);
+    }
+    sendSuccess(
+      res,
+      {
+        received: true,
+        submitted_at: new Date().toISOString(),
+        ticket_id: `QL-${Date.now().toString(36).toUpperCase()}`,
+      },
+      201
+    );
   });
 
   return router;

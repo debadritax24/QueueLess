@@ -58,14 +58,8 @@
   }
 
   html.landing-snap-deck {
-    scroll-padding-top: 0;
+    scroll-padding-top: 4rem;
     scroll-snap-type: y proximity;
-  }
-
-  @media (min-width: 768px) {
-    html.landing-snap-deck {
-      scroll-snap-type: y mandatory;
-    }
   }
 
   * {
@@ -82,8 +76,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html {
+    html,
+    html.landing-snap-deck {
       scroll-behavior: auto;
+      scroll-snap-type: none;
     }
     *,
     *::before,

@@ -30,7 +30,9 @@ function LoginPageInner() {
   const redirect = searchParams.get('redirect');
   const error = searchParams.get('error');
   const resetSuccess = searchParams.get('reset') === 'success';
-  const showForget = searchParams.get('mode') === 'forgot';
+  const modeParam = searchParams.get('mode');
+  const showForget = modeParam === 'forgot' || modeParam === 'reset';
+  const recoveryMode = modeParam === 'reset' ? 'reset' : 'magic';
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-9rem)] max-w-6xl items-center px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
@@ -110,6 +112,7 @@ function LoginPageInner() {
                 initialError={error}
                 resetSuccess={resetSuccess}
                 initialShowForgetCard={showForget}
+                initialRecoveryMode={recoveryMode}
               />
             </CardContent>
           </Card>

@@ -47,9 +47,9 @@ export function SmartInsightsSection() {
             <div className="pt-2">
               <Link
                 href="/explore"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground hover:text-accent transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md text-xs font-semibold text-foreground hover:text-[#850E35] dark:hover:text-[#EE6983] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Learn more <ArrowRight className="h-3.5 w-3.5" />
+                Explore live slots <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
@@ -73,7 +73,12 @@ export function SmartInsightsSection() {
 
                 {/* Rose-wine upward line chart matching palette */}
                 <div className="my-4 h-24 w-full">
-                  <svg viewBox="0 0 240 90" className="h-full w-full overflow-visible" fill="none">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 240 90"
+                    className="h-full w-full overflow-visible"
+                    fill="none"
+                  >
                     <defs>
                       <linearGradient id="qlChartFill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#EE6983" stopOpacity="0.32" />

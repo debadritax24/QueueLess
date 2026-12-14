@@ -10,28 +10,46 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { apiRequest } from '@/lib/api';
 
 const contactSchema = z.object({
   name: z.string().trim().min(2, 'Please enter your name'),
-  email: z.string().email('Please enter a valid email address'),
+  email: z.string().trim().email('Please enter a valid email address'),
+  subject: z.string().trim().min(3, 'Please enter a short subject'),
   message: z.string().trim().min(10, 'Message must be at least 10 characters'),
 });
 
 type ContactValues = z.infer<typeof contactSchema>;
 
 export default function ContactPage() {
-  const [submitted, setSubmitted] = useState(false);
+  const [ticketId, setTicketId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<ContactValues>({ resolver: zodResolver(contactSchema) });
+  } = useForm<ContactValues>({
+    resolver: zodResolver(contactSchema),
+    defaultValues: { name: '', email: '', subject: '', message: '' },
+  });
 
-  const onSubmit = () => {
-    setSubmitted(true);
-    toast.success('Thank you — your message has been captured.');
-    reset();
+  const onSubmit = async (values: ContactValues) => {
+    setSubmitting(true);
+    setTicketId(null);
+    try {
+      const res = await apiRequest<{ received: boolean; ticket_id: string }>('/contact', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      });
+      setTicketId(res.data.ticket_id);
+      toast.success('Inquiry submitted — we received your message.');
+      reset();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to send message right now.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -52,22 +70,30 @@ export default function ContactPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {submitted && (
-            <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
-              Thank you — your inquiry was validated and recorded.
+          {ticketId && (
+            <div
+              role="status"
+              className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+            >
+              Thank you — your inquiry was received (Reference: <strong>{ticketId}</strong>).
             </div>
           )}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <FormField id="c-name" label="Name" error={errors.name?.message}>
               <Input id="c-name" placeholder="Ananya Sharma" {...register('name')} />
             </FormField>
             <FormField id="c-email" label="Email" error={errors.email?.message}>
               <Input id="c-email" type="email" placeholder="ananya@example.in" {...register('email')} />
             </FormField>
+            <FormField id="c-subject" label="Subject" error={errors.subject?.message}>
+              <Input id="c-subject" placeholder="Provider onboarding inquiry" {...register('subject')} />
+            </FormField>
             <FormField id="c-msg" label="Message" error={errors.message?.message}>
               <Textarea id="c-msg" placeholder="Tell us about your scheduling needs..." {...register('message')} />
             </FormField>
-            <Button type="submit" variant="default">Send message</Button>
+            <Button type="submit" variant="default" disabled={submitting}>
+              {submitting ? 'Sending...' : 'Send message'}
+            </Button>
           </form>
         </CardContent>
       </Card>

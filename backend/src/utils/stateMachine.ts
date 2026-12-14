@@ -23,7 +23,7 @@ const CUSTOMER_TRANSITIONS: Record<AppointmentStatus, AppointmentStatus[]> = {
 const ADMIN_TRANSITIONS: Record<AppointmentStatus, AppointmentStatus[]> = {
   pending: ['cancelled'],
   confirmed: ['cancelled'],
-  in_progress: [],
+  in_progress: ['cancelled'],
   completed: [],
   cancelled: [],
   rejected: [],

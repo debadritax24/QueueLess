@@ -387,7 +387,47 @@ describe('QueueLess REST API Integration & Business Rule Verification', () => {
     const blockedOrigin = await request(app)
       .get('/api/v1/health')
       .set('Origin', 'https://evil.example.com');
-    expect(blockedOrigin.status).toBe(500);
+    expect(blockedOrigin.status).toBe(403);
     expect(blockedOrigin.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('validates contact submissions, provider-category service filters, IANA timezones, and duplicate shifts', async () => {
+    const svcByCat = await request(app).get('/api/v1/services?category=clinic');
+    expect(svcByCat.status).toBe(200);
+    expect(svcByCat.body.data).toHaveLength(1);
+
+    const badTz = await request(app)
+      .patch('/api/v1/auth/me')
+      .set('Authorization', 'Bearer tok-c1')
+      .send({ timezone: 'UTC+05:30' });
+    expect(badTz.status).toBe(400);
+
+    const dupShift = await request(app)
+      .put('/api/v1/provider/availability')
+      .set('Authorization', 'Bearer tok-p1')
+      .send({
+        windows: [
+          { day_of_week: 1, start_time: '09:00', end_time: '12:00', is_available: false },
+          { day_of_week: 1, start_time: '09:00', end_time: '12:00', is_available: false },
+        ],
+      });
+    expect(dupShift.status).toBe(400);
+
+    const contactBad = await request(app).post('/api/v1/contact').send({
+      name: 'A',
+      email: 'bad',
+      subject: 'Hi',
+      message: 'short',
+    });
+    expect(contactBad.status).toBe(400);
+
+    const contactOk = await request(app).post('/api/v1/contact').send({
+      name: 'Debadrita',
+      email: 'deba@example.com',
+      subject: 'Clinic onboarding question',
+      message: 'Looking to onboard our dental clinic on QueueLess.',
+    });
+    expect(contactOk.status).toBe(201);
+    expect(contactOk.body.data.received).toBe(true);
   });
 });

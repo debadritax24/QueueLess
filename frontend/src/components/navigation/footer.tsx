@@ -16,21 +16,21 @@ const FOOTER_COLUMNS = {
   ],
   resources: [
     { label: 'Help Center', href: '/contact' },
-    { label: 'Availability API', href: '/#features' },
+    { label: 'Booking Marketplace', href: '/explore' },
     { label: 'FAQ', href: '/#faq' },
   ],
 } as const;
 
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden border-t border-border footer-aurora-bg text-foreground snap-end">
+    <footer className="relative overflow-hidden border-t border-border footer-aurora-bg text-foreground">
       <div className="mx-auto max-w-6xl px-4 pt-16 pb-10 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5 space-y-4">
             <BrandLogo />
             <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
-              &copy; {new Date().getFullYear()} QueueLess India. Modern scheduling for individuals and
-              local businesses.
+              &copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span> QueueLess India.
+              Modern scheduling for individuals and local businesses.
             </p>
           </div>
 

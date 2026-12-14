@@ -10,6 +10,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiClientError, apiRequest } from '@/lib/api';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { isValidIanaTimezoneClient } from '@/lib/utils';
+
+const USERNAME_REGEX = /^[a-z0-9._-]{3,30}$/;
 
 export default function CustomerProfilePage() {
   const { profile, refreshAuth } = useAuth();
@@ -30,13 +33,29 @@ export default function CustomerProfilePage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     const normalizedUsername = username.trim().toLowerCase();
+    const trimmedName = fullName.trim();
+    const trimmedTz = timezone.trim();
+
+    if (normalizedUsername && !USERNAME_REGEX.test(normalizedUsername)) {
+      toast.error('Username must be 3-30 characters (letters, numbers, ., _, -).');
+      return;
+    }
+    if (trimmedName.length < 2) {
+      toast.error('Full name must be at least 2 characters.');
+      return;
+    }
+    if (!isValidIanaTimezoneClient(trimmedTz)) {
+      toast.error('Enter a valid IANA timezone (e.g. Asia/Kolkata).');
+      return;
+    }
+
+    setSaving(true);
     const payload = {
       ...(normalizedUsername ? { username: normalizedUsername } : {}),
-      full_name: fullName.trim(),
+      full_name: trimmedName,
       phone: phone.trim() || null,
-      timezone: timezone.trim(),
+      timezone: trimmedTz,
     };
 
     try {
@@ -45,7 +64,7 @@ export default function CustomerProfilePage() {
         auth: true,
         body: JSON.stringify(payload),
       });
-      await refreshAuth();
+      await refreshAuth(undefined, { force: true });
       toast.success('Profile updated.');
     } catch (err) {
       const isBackendUnavailable =
@@ -59,7 +78,7 @@ export default function CustomerProfilePage() {
           .eq('id', profile.id);
 
         if (!dbErr) {
-          await refreshAuth();
+          await refreshAuth(undefined, { force: true });
           toast.success('Profile updated.');
           return;
         }

@@ -54,14 +54,14 @@ export function CapabilitiesGridSection() {
       description:
         'Weekly split shifts, cleanup gaps, and festival holiday overrides computed dynamically.',
       icon: <IconCalendarTime className="size-5" stroke={1.75} />,
-      href: '/provider/availability',
+      href: '/register?role=provider',
     },
     {
       title: 'Instant Slot Reopening',
       description:
         'Cancelled or rejected appointments release their reserved time window back to customers at once.',
       icon: <IconClockCheck className="size-5" stroke={1.75} />,
-      href: '/dashboard/appointments',
+      href: '/explore',
     },
     {
       title: 'Admin-Verified Trust',

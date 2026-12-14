@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useAuth } from '@/components/auth/auth-provider';
 import { RoleGuard } from '@/components/auth/role-guard';
 import { AdminNav } from '@/components/navigation/admin-nav';
 import { EmptyState, ErrorBanner, LoadingCards } from '@/components/shared/state-panels';
@@ -22,11 +23,14 @@ import { apiRequest } from '@/lib/api';
 import type { ServiceProvider } from '@/types/api';
 
 export default function AdminProvidersPage() {
+  const { loading: authLoading, profile } = useAuth();
   const [providers, setProviders] = useState<ServiceProvider[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [q, setQ] = useState('');
+  const [debouncedQ, setDebouncedQ] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [mutatingId, setMutatingId] = useState<string | null>(null);
 
   const [reasonModal, setReasonModal] = useState<{
     provider: ServiceProvider;
@@ -34,26 +38,42 @@ export default function AdminProvidersPage() {
   } | null>(null);
   const [reasonText, setReasonText] = useState('');
 
-  const loadProviders = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({ limit: '50' });
-      if (statusFilter !== 'all') params.set('approvalStatus', statusFilter);
-      if (q.trim()) params.set('q', q.trim());
-      const res = await apiRequest<ServiceProvider[]>(`/admin/providers?${params.toString()}`, {
-        auth: true,
-      });
-      setProviders(res.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to fetch providers');
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter, q]);
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQ(q), 220);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const loadProviders = useCallback(
+    async (signal?: AbortSignal) => {
+      if (authLoading || profile?.role !== 'admin') {
+        if (!authLoading) setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams({ limit: '50' });
+        if (statusFilter !== 'all') params.set('approvalStatus', statusFilter);
+        if (debouncedQ.trim()) params.set('q', debouncedQ.trim());
+        const res = await apiRequest<ServiceProvider[]>(`/admin/providers?${params.toString()}`, {
+          auth: true,
+          signal,
+        });
+        if (!signal?.aborted) setProviders(res.data);
+      } catch (err) {
+        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return;
+        setError(err instanceof Error ? err.message : 'Unable to fetch providers');
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [authLoading, profile?.role, statusFilter, debouncedQ]
+  );
 
   useEffect(() => {
-    loadProviders();
+    const controller = new AbortController();
+    loadProviders(controller.signal);
+    return () => controller.abort();
   }, [loadProviders]);
 
   const changeApproval = async (
@@ -61,6 +81,7 @@ export default function AdminProvidersPage() {
     approval_status: 'approved' | 'rejected' | 'suspended',
     status_reason?: string
   ) => {
+    setMutatingId(providerId);
     try {
       await apiRequest(`/admin/providers/${providerId}/approval`, {
         method: 'PATCH',
@@ -73,6 +94,8 @@ export default function AdminProvidersPage() {
       await loadProviders();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Update failed');
+    } finally {
+      setMutatingId(null);
     }
   };
 
@@ -144,6 +167,7 @@ export default function AdminProvidersPage() {
                     {p.approval_status !== 'approved' && (
                       <Button
                         size="sm"
+                        disabled={mutatingId === p.id}
                         onClick={() => changeApproval(p.id, 'approved', 'Verified by admin')}
                       >
                         Approve / Reactivate
@@ -153,7 +177,11 @@ export default function AdminProvidersPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => setReasonModal({ provider: p, targetStatus: 'rejected' })}
+                        disabled={mutatingId === p.id}
+                        onClick={() => {
+                          setReasonText('');
+                          setReasonModal({ provider: p, targetStatus: 'rejected' });
+                        }}
                       >
                         Reject
                       </Button>
@@ -162,7 +190,11 @@ export default function AdminProvidersPage() {
                       <Button
                         size="sm"
                         variant="destructive"
-                        onClick={() => setReasonModal({ provider: p, targetStatus: 'suspended' })}
+                        disabled={mutatingId === p.id}
+                        onClick={() => {
+                          setReasonText('');
+                          setReasonModal({ provider: p, targetStatus: 'suspended' });
+                        }}
                       >
                         Suspend
                       </Button>
@@ -200,12 +232,13 @@ export default function AdminProvidersPage() {
               </Button>
               <Button
                 variant="destructive"
+                disabled={mutatingId === reasonModal?.provider.id}
                 onClick={() =>
                   reasonModal &&
                   changeApproval(reasonModal.provider.id, reasonModal.targetStatus, reasonText)
                 }
               >
-                Confirm
+                {mutatingId === reasonModal?.provider.id ? 'Saving...' : 'Confirm'}
               </Button>
             </div>
           </div>

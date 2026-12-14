@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/components/auth/auth-provider';
 import { RoleGuard } from '@/components/auth/role-guard';
 import { AdminNav } from '@/components/navigation/admin-nav';
 import { ErrorBanner, LoadingCards } from '@/components/shared/state-panels';
@@ -17,11 +18,16 @@ interface AdminOverview {
 }
 
 export default function AdminOverviewPage() {
+  const { loading: authLoading, profile } = useAuth();
   const [data, setData] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadOverview = useCallback(async () => {
+    if (authLoading || profile?.role !== 'admin') {
+      if (!authLoading) setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -32,7 +38,7 @@ export default function AdminOverviewPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authLoading, profile?.role]);
 
   useEffect(() => {
     loadOverview();

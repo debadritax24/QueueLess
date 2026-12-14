@@ -32,32 +32,37 @@ function AnimatedMetric({ target, suffix = '', decimals = 0, label }: AnimatedMe
       return;
     }
 
+    let rafId = 0;
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
         if (!entry?.isIntersecting || hasAnimated.current) return;
         hasAnimated.current = true;
 
-        const duration = 1100;
+        const duration = 900;
         const start = performance.now();
+        const startVal = target * 0.65;
         const tick = (now: number) => {
           const progress = Math.min(1, (now - start) / duration);
           const eased = 1 - Math.pow(1 - progress, 3);
-          setValue(target * eased);
+          setValue(startVal + (target - startVal) * eased);
           if (progress < 1) {
-            requestAnimationFrame(tick);
+            rafId = requestAnimationFrame(tick);
           } else {
             setValue(target);
           }
         };
-        setValue(0);
-        requestAnimationFrame(tick);
+        setValue(startVal);
+        rafId = requestAnimationFrame(tick);
       },
       { threshold: 0.35 }
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
   }, [target]);
 
   const formatted =

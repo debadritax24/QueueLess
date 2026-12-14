@@ -161,6 +161,6 @@ export const PLATFORM_BENEFITS = [
 
 export const NAV_PUBLIC_LINKS = [
   { href: '/explore', label: 'Explore' },
-  { href: '/#how-it-works', label: 'How it works' },
-  { href: '/#for-businesses', label: 'For businesses' },
+  { href: '/#features', label: 'Features' },
+  { href: '/#pricing', label: 'Pricing' },
 ] as const;

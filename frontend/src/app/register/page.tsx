@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,10 +29,11 @@ import { Input } from '@/components/ui/input';
 import {
   checkRegistrationAvailability,
   getAuthCallbackUrl,
-  getDefaultDashboardPath,
+  resolveSafeRoleRedirect,
   sanitizeRedirectPath,
 } from '@/lib/auth';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { isValidIanaTimezoneClient } from '@/lib/utils';
 
 const registerSchema = z.object({
   username: z
@@ -51,7 +52,10 @@ const registerSchema = z.object({
     .refine((v) => v === '' || v.length >= 2, 'Full name must be at least 2 characters')
     .optional(),
   role: z.enum(['customer', 'provider']),
-  timezone: z.string().min(1),
+  timezone: z
+    .string()
+    .trim()
+    .refine(isValidIanaTimezoneClient, 'Enter a valid IANA timezone (e.g. Asia/Kolkata)'),
 });
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
@@ -59,7 +63,7 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 function RegisterInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { refreshAuth, configured, configIssue } = useAuth();
+  const { loading: authLoading, profile, refreshAuth, configured, configIssue } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -98,6 +102,19 @@ function RegisterInner() {
   });
 
   const selectedRole = watch('role');
+  const queryRoleParam = searchParams.get('role');
+
+  useEffect(() => {
+    if (queryRoleParam === 'provider' || queryRoleParam === 'customer') {
+      setValue('role', queryRoleParam);
+    }
+  }, [queryRoleParam, setValue]);
+
+  useEffect(() => {
+    if (!authLoading && profile && !verificationState) {
+      router.replace(resolveSafeRoleRedirect(safeRedirect, profile.role));
+    }
+  }, [authLoading, profile, verificationState, safeRedirect, router]);
 
   const onSubmit = async (values: RegisterFormValues) => {
     const supabase = getSupabaseBrowserClient();
@@ -109,7 +126,7 @@ function RegisterInner() {
     const normalizedUsername = values.username.trim().toLowerCase();
     const normalizedEmail = values.email.trim().toLowerCase();
     const displayFullName = values.full_name?.trim() || normalizedUsername;
-    const postAuthDestination = safeRedirect ?? getDefaultDashboardPath(values.role);
+    const postAuthDestination = resolveSafeRoleRedirect(safeRedirect, values.role);
 
     setSubmitting(true);
     setFormError(null);
@@ -186,10 +203,9 @@ function RegisterInner() {
         return;
       }
 
-      await refreshAuth();
+      await refreshAuth(data.session, { force: true });
       toast.success('Account created! Welcome to QueueLess.');
       router.push(postAuthDestination);
-      router.refresh();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Registration failed';
       setFormError(msg);
@@ -472,7 +488,7 @@ function RegisterInner() {
               Already have an account?{' '}
               <Link
                 href={safeRedirect ? `/login?redirect=${encodeURIComponent(safeRedirect)}` : '/login'}
-                className="font-medium text-accent hover:underline"
+                className="font-medium text-[#850E35] hover:underline dark:text-[#EE6983]"
               >
                 Sign in
               </Link>
