@@ -6,8 +6,10 @@ const PROTECTED_PREFIXES = ['/dashboard', '/provider', '/admin'];
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const isAdminRoute = pathname.startsWith('/admin');
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = rawUrl ? rawUrl.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '') : rawUrl;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (
@@ -16,6 +18,9 @@ export async function middleware(request: NextRequest) {
     url.includes('your-project-ref') ||
     anonKey.includes('your-supabase')
   ) {
+    if (isAdminRoute) {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
     return NextResponse.next();
   }
 
@@ -47,20 +52,32 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  let hasUser = false;
+  let userId: string | null = null;
   try {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    hasUser = Boolean(user);
+    userId = user?.id ?? null;
   } catch {
-    hasUser = false;
+    userId = null;
   }
 
-  if (isProtected && !hasUser) {
+  if (isProtected && !userId) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('redirect', `${pathname}${search}`);
     return NextResponse.redirect(loginUrl);
+  }
+
+  if (isAdminRoute && userId) {
+    const { data: adminProfile } = await supabase
+      .from('profiles')
+      .select('role, is_active')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (!adminProfile || !adminProfile.is_active || adminProfile.role !== 'admin') {
+      return NextResponse.redirect(new URL('/dashboard/appointments', request.url));
+    }
   }
 
   return response;

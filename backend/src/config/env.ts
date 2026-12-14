@@ -14,8 +14,8 @@ if (localEnvPath !== rootEnvPath && fs.existsSync(localEnvPath)) {
 }
 
 const envSchema = z.object({
-  PORT: z.coerce.number().int().positive().default(4000),
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().catch(4000),
+  NODE_ENV: z.enum(['development', 'test', 'production']).catch('production'),
   FRONTEND_ORIGIN: z.string().default('http://localhost:3000'),
   SUPABASE_URL: z.string().url().optional(),
   SUPABASE_ANON_KEY: z.string().min(1).optional(),
@@ -24,19 +24,43 @@ const envSchema = z.object({
 
 export type AppEnv = z.infer<typeof envSchema>;
 
+function normalizeOptionalEnvUrl(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  return trimmed.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+}
+
+function normalizeOptionalString(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
 export function loadEnv(): AppEnv {
   const normalizedInput = {
-    ...process.env,
-    SUPABASE_URL: process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
-    SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    PORT: normalizeOptionalString(process.env.PORT),
+    NODE_ENV: normalizeOptionalString(process.env.NODE_ENV),
+    FRONTEND_ORIGIN: normalizeOptionalString(process.env.FRONTEND_ORIGIN),
+    SUPABASE_URL: normalizeOptionalEnvUrl(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL),
+    SUPABASE_ANON_KEY: normalizeOptionalString(
+      process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ),
+    SUPABASE_SERVICE_ROLE_KEY: normalizeOptionalString(process.env.SUPABASE_SERVICE_ROLE_KEY),
   };
 
   const parsed = envSchema.safeParse(normalizedInput);
+  const env: AppEnv = parsed.success
+    ? parsed.data
+    : {
+        PORT: 4000,
+        NODE_ENV: 'production',
+        FRONTEND_ORIGIN: normalizedInput.FRONTEND_ORIGIN || 'http://localhost:3000',
+        SUPABASE_URL: undefined,
+        SUPABASE_ANON_KEY: normalizedInput.SUPABASE_ANON_KEY,
+        SUPABASE_SERVICE_ROLE_KEY: normalizedInput.SUPABASE_SERVICE_ROLE_KEY,
+      };
   if (!parsed.success) {
-    throw new Error(`Invalid backend environment configuration: ${parsed.error.message}`);
+    console.error(`[QueueLess API] Invalid backend environment configuration: ${parsed.error.message}`);
   }
-
-  const env = parsed.data;
   if (env.NODE_ENV !== 'test') {
     const isPlaceholder =
       !env.SUPABASE_URL ||

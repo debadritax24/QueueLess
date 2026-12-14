@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { apiRequest } from '@/lib/api';
+import { ApiClientError, apiRequest } from '@/lib/api';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 export default function CustomerProfilePage() {
   const { profile, refreshAuth } = useAuth();
@@ -30,20 +31,42 @@ export default function CustomerProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    const normalizedUsername = username.trim().toLowerCase();
+    const payload = {
+      ...(normalizedUsername ? { username: normalizedUsername } : {}),
+      full_name: fullName.trim(),
+      phone: phone.trim() || null,
+      timezone: timezone.trim(),
+    };
+
     try {
       await apiRequest('/auth/me', {
         method: 'PATCH',
         auth: true,
-        body: JSON.stringify({
-          ...(username.trim() ? { username: username.trim().toLowerCase() } : {}),
-          full_name: fullName,
-          phone: phone.trim() || null,
-          timezone,
-        }),
+        body: JSON.stringify(payload),
       });
       await refreshAuth();
       toast.success('Profile updated.');
     } catch (err) {
+      const isBackendUnavailable =
+        !(err instanceof ApiClientError) || err.status >= 500;
+      const supabase = isBackendUnavailable ? getSupabaseBrowserClient() : null;
+
+      if (supabase && profile) {
+        const { error: dbErr } = await supabase
+          .from('profiles')
+          .update(payload)
+          .eq('id', profile.id);
+
+        if (!dbErr) {
+          await refreshAuth();
+          toast.success('Profile updated.');
+          return;
+        }
+        toast.error(dbErr.message || 'Update failed');
+        return;
+      }
+
       toast.error(err instanceof Error ? err.message : 'Update failed');
     } finally {
       setSaving(false);

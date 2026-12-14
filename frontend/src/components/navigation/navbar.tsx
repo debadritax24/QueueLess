@@ -306,7 +306,9 @@ export function Navbar() {
                   {[
                     { href: '/dashboard/appointments', label: 'Customer Portal' },
                     { href: '/provider', label: 'Provider Studio' },
-                    { href: '/admin', label: 'Admin Console' },
+                    ...(profile?.role === 'admin'
+                      ? [{ href: '/admin', label: 'Admin Console' }]
+                      : []),
                     { href: '/about', label: 'About Us' },
                     { href: '/contact', label: 'Contact' },
                   ].map((item) => (

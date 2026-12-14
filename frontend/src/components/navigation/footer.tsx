@@ -18,7 +18,6 @@ const FOOTER_COLUMNS = {
     { label: 'Help Center', href: '/contact' },
     { label: 'Availability API', href: '/#features' },
     { label: 'FAQ', href: '/#faq' },
-    { label: 'Admin Console', href: '/admin' },
   ],
 } as const;
 
