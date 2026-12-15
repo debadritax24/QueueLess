@@ -1,4 +1,4 @@
-# QueueLess — Smart Appointment Booking Platform
+# QueueLess — The Smart Appointment Booking Platform
 
 QueueLess is a full-stack, multi-role appointment scheduling and service discovery platform built for local service businesses (clinics, salons, tutors, repair centers, and consultants). It eliminates manual phone/spreadsheet scheduling, prevents double bookings at the database level using PostgreSQL `btree_gist` exclusion constraints, enforces defense-in-depth RBAC, and provides dedicated portals for customers, service providers, and platform administrators.
 
